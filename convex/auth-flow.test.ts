@@ -177,3 +177,38 @@ it('does not offer magic-link or Apple endpoints without provider configuration'
   })
   expect(apple.status).toBe(404)
 })
+
+it('gives a new deployment one signing key when its first signed-in requests arrive together', async () => {
+  vi.resetModules()
+  vi.stubEnv('SITE_URL', 'https://app.example.com')
+  vi.stubEnv('CONVEX_SITE_URL', 'https://backend.example.com')
+  vi.stubEnv('BETTER_AUTH_SECRET', 'test-secret-with-at-least-32-characters')
+  vi.stubEnv('AUTH_EMAIL_PROVIDER', 'disabled')
+  const t = createTestBackend()
+  const signedUp = await t.fetch('/api/auth/sign-up/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://app.example.com' },
+    body: JSON.stringify({
+      name: 'Person',
+      email: 'person@example.com',
+      password: 'long-enough-password',
+    }),
+  })
+  expect(signedUp.status).toBe(200)
+  const { token: sessionToken } = (await signedUp.json()) as { token: string }
+  const signingKeyOfNewToken = async () => {
+    const response = await t.fetch('/api/auth/convex/token', {
+      headers: { Origin: 'https://app.example.com', Authorization: `Bearer ${sessionToken}` },
+    })
+    expect(response.status).toBe(200)
+    const { token } = (await response.json()) as { token: string }
+    return JSON.parse(atob(token.split('.')[0]!)).kid as string
+  }
+  const used = await Promise.all([signingKeyOfNewToken(), signingKeyOfNewToken()])
+  const published = await t.fetch('/api/auth/convex/jwks')
+  const { keys } = (await published.json()) as { keys: { kid: string }[] }
+  expect(keys).toHaveLength(1)
+  const { kid } = keys[0]!
+  expect(used).toEqual([kid, kid])
+  expect(await signingKeyOfNewToken()).toBe(kid)
+})

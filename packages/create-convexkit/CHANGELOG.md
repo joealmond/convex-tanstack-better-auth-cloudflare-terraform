@@ -9,6 +9,8 @@
 - Update TanStack Start, Better Auth 1.7, Convex, Wrangler, and Vite to versions without known
   `npm audit` findings.
 - Skip the Convex token call for visitors without a login (Better Auth apps).
+- Keep the first sign-up on a new deployment signed in: requests that arrive together now share one
+  signing key, where two keys could lock everyone out for up to ten minutes (Better Auth apps).
 - Leave out setup guides for sign-in, hosts, and Terraform that were not chosen.
 
 ## 1.0.1 (2026-09-23)

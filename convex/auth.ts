@@ -4,7 +4,8 @@ import { createClient } from '@convex-dev/better-auth'
 import { convex } from '@convex-dev/better-auth/plugins'
 import authConfig from './auth.config'
 import { components, internal } from './_generated/api'
-import { query } from './_generated/server'
+import { internalMutation, query } from './_generated/server'
+import { v } from 'convex/values'
 import type { GenericCtx } from '@convex-dev/better-auth'
 import type { DataModel } from './_generated/dataModel'
 import { Effect } from 'effect'
@@ -60,8 +61,60 @@ function getEnvConfig() {
 // Get env config (warns if missing, uses placeholders to allow push)
 const envConfig = getEnvConfig()
 
+type SigningKey = {
+  alg: string
+  crv?: string
+  publicKey: string
+  privateKey: string
+  createdAt: Date
+}
+
 // Component client for Convex + Better Auth integration
 export const authComponent = createClient<DataModel>(components.betterAuth)
+
+export const createSigningKeyOnce = internalMutation({
+  args: {
+    alg: v.string(),
+    crv: v.optional(v.string()),
+    publicKey: v.string(),
+    privateKey: v.string(),
+    createdAt: v.number(),
+  },
+  handler: async (ctx, key): Promise<{ _id: string }> => {
+    const existing = await ctx.runQuery(components.betterAuth.adapter.findMany, {
+      model: 'jwks',
+      where: [{ field: 'alg', value: key.alg }],
+      paginationOpts: { numItems: 1, cursor: null },
+    })
+    return (
+      existing.page[0] ??
+      (await ctx.runMutation(components.betterAuth.adapter.create, {
+        input: { model: 'jwks', data: key },
+      }))
+    )
+  },
+})
+
+const databaseWithOneSigningKey = (
+  ctx: GenericCtx<DataModel>
+): ReturnType<typeof authComponent.adapter> => {
+  const database = authComponent.adapter(ctx)
+  return (options) => {
+    const adapter = database(options)
+    return {
+      ...adapter,
+      create: async (input) => {
+        if (input.model !== 'jwks' || !('runMutation' in ctx)) return adapter.create(input)
+        const { createdAt, ...key } = input.data as unknown as SigningKey
+        const saved = await ctx.runMutation(internal.auth.createSigningKeyOnce, {
+          ...key,
+          createdAt: createdAt.getTime(),
+        })
+        return { ...saved, id: saved._id } as never
+      },
+    }
+  }
+}
 
 // Create Better Auth instance with Convex adapter
 export const createAuth = (ctx: GenericCtx<DataModel>) => {
@@ -81,7 +134,7 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
   return betterAuth({
     baseURL: envConfig.siteUrl,
     trustedOrigins: [envConfig.siteUrl, 'https://appleid.apple.com'],
-    database: authComponent.adapter(ctx),
+    database: databaseWithOneSigningKey(ctx),
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: envConfig.authEmailEnabled,
