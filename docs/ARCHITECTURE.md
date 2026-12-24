@@ -896,11 +896,15 @@ export default {
 
 ## Cloudflare Workers Gotchas
 
+<!-- <convexkit:cloudflare> -->
+
 ### Node.js Compatibility
 
 Keep `compatibility_flags: ["nodejs_compat"]` in `wrangler.jsonc`, matching the checked-in
 configuration. With the current compatibility date, the v2 behavior is included automatically.
 Regenerate `worker-configuration.d.ts` with `npm run cf-typegen` after updating Wrangler or the date.
+
+<!-- </convexkit:cloudflare> -->
 
 ### No Dynamic `import.meta.env` Access
 

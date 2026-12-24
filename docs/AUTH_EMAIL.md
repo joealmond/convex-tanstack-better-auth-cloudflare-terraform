@@ -1,6 +1,6 @@
 # Account verification and recovery email
 
-Fresh local apps need no email account. `AUTH_EMAIL_PROVIDER` defaults to `disabled`, so email/password sign-in works while developing. Before a production Better Auth deployment, configure account email on that **Convex deployment**. Production preflight then checks the configuration without printing the API key.
+Fresh local apps need no email account. `AUTH_EMAIL_PROVIDER` defaults to `disabled`, so email/password sign-in works while developing. Before a production Better Auth deployment, configure account email on that **Convex deployment**.
 
 ## Enable Resend
 
@@ -19,7 +19,11 @@ Fresh local apps need no email account. `AUTH_EMAIL_PROVIDER` defaults to `disab
    npx convex env set --prod AUTH_EMAIL_PROVIDER resend
    ```
 
-3. Run `npm run preflight:deploy -- --environment production` with the production deploy key and app URL selected. Deploy only after it passes.
+<!-- <convexkit:cloudflare> -->
+
+3. Run `npm run preflight:deploy -- --environment production` with the production deploy key and app URL selected. It checks the configuration without printing the API key. Deploy only after it passes.
+
+<!-- </convexkit:cloudflare> -->
 
 Verification, password reset, and account-deletion messages then use the configured sender. Signed links and account addresses are sent to the app owner's Resend account when users request those flows. The template includes no Resend credential and makes no email request during scaffolding, setup, or CI.
 

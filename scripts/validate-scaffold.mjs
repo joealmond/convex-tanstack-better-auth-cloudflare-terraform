@@ -20,9 +20,11 @@ const env = {
   SITE_URL: 'http://localhost:3000',
   VITE_APP_ENV: 'preview',
   VITE_SENTRY_DSN: '',
-  CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from('example.clerk.accounts.dev$').toString('base64')}`,
-  CLERK_SECRET_KEY: 'sk_test_build_only',
-  CLERK_JWT_ISSUER_DOMAIN: 'https://example.clerk.accounts.dev',
+  ...(auth === 'clerk' && {
+    CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from('example.clerk.accounts.dev$').toString('base64')}`,
+    CLERK_SECRET_KEY: 'sk_test_build_only',
+    CLERK_JWT_ISSUER_DOMAIN: 'https://example.clerk.accounts.dev',
+  }),
   CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false',
   WRANGLER_SEND_METRICS: 'false',
 }

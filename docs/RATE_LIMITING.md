@@ -170,12 +170,13 @@ If you're on a **Cloudflare paid plan**, add Layer 1 protection:
    - **Action**: `Challenge` or `Block`
    - **Duration**: `10 minutes`
 
+<!-- <convexkit:terraform> -->
+
 ### Via Terraform
 
-If using the included Terraform setup:
+Create `infrastructure/rate-limit.tf`:
 
 ```hcl
-# infrastructure/cloudflare.tf
 resource "cloudflare_rate_limit" "api_protection" {
   zone_id = var.cloudflare_zone_id
 
@@ -201,6 +202,8 @@ Then deploy:
 cd infrastructure
 terraform apply
 ```
+
+<!-- </convexkit:terraform> -->
 
 ### Why Add Cloudflare Layer?
 

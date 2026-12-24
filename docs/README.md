@@ -53,7 +53,7 @@ All extended documentation for the template, organized by topic.
 
 | Topic                      | Link                                                                                                                          |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Roadmap                    | [Project roadmap](https://github.com/joealmond/convex-tanstack-better-auth-cloudflare-terraform/blob/main/ROADMAP.md)         |
+| Open work                  | [Issues](https://github.com/joealmond/convex-tanstack-better-auth-cloudflare-terraform/issues)                                |
 | AI Guidelines (for agents) | [AI_GUIDELINES.md](AI_GUIDELINES.md)                                                                                          |
 | Contributing               | [Contributing guide](https://github.com/joealmond/convex-tanstack-better-auth-cloudflare-terraform/blob/main/CONTRIBUTING.md) |
 | Changelog                  | [Changelog](https://github.com/joealmond/convex-tanstack-better-auth-cloudflare-terraform/blob/main/CHANGELOG.md)             |

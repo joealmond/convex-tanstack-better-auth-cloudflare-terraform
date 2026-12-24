@@ -68,6 +68,8 @@ npm install framer-motion
 
 ---
 
+<!-- <convexkit:kit-only> -->
+
 ## Alternative Technologies
 
 ### Authentication: Clerk
@@ -80,6 +82,8 @@ If you prefer pre-built UI components and easier setup, see [CLERK_SETUP.md](CLE
 - [Netlify Setup](NETLIFY_SETUP.md) - Simple deployment with built-in forms
 
 ---
+
+<!-- </convexkit:kit-only> -->
 
 ## Forms ✅
 
@@ -642,7 +646,7 @@ export const deleteMyData = authMutation({
       await ctx.db.delete(file._id)
     }
 
-    // Note: User account deletion should use Better Auth's deleteUser
+    // Note: the sign-in account itself is deleted on the account page (/account)
     return { deletedMessages: messages.length, deletedFiles: files.length }
   },
 })
@@ -737,7 +741,7 @@ Features evaluated for this template. Items marked ✅ are included; others are 
 | Form handling        | ⚠️ Suggested    | `react-hook-form` + `@hookform/resolvers` + `zod`                                          |
 | 404/Error routes     | ✅ Included     | `NotFound` component + `defaultNotFoundComponent`                                          |
 | i18n                 | ⚠️ Suggested    | Static JSON imports pattern (see Architecture doc)                                         |
-| Database seeding     | ⚠️ Suggested    | `npx convex run seed:seedData`                                                             |
+| Database seeding     | ⚠️ Suggested    | An internal mutation started with `npx convex run`                                         |
 | Rate limiting        | ✅ Included     | `@convex-dev/rate-limiter` with token bucket                                               |
 | Charts               | ⚠️ Optional     | `recharts` for data visualization                                                          |
 | Offline              | ⚠️ Suggested    | Manual service worker + `idb-keyval` for offline queue                                     |
@@ -748,8 +752,7 @@ Features evaluated for this template. Items marked ✅ are included; others are 
 
 Before deploying to production:
 
-- [ ] Set strong `BETTER_AUTH_SECRET` (32+ random characters via `openssl rand -base64 32`)
-- [ ] Configure CSP headers in Cloudflare (via `wrangler.jsonc` or Cloudflare dashboard)
+- [ ] Review the Content-Security-Policy in `src/lib/security-headers.ts`
 - [ ] Enable rate limiting on auth endpoints
 - [ ] Set up monitoring and alerting (Sentry, Cloudflare analytics)
 - [ ] Review admin email whitelist in Convex config
@@ -757,6 +760,12 @@ Before deploying to production:
 - [ ] Restrict OAuth redirect URIs to production domains only
 - [ ] Audit all `import.meta.env` usage — no secrets in `VITE_` prefixed vars
 - [ ] Test CORS configuration matches production origins
+
+<!-- <convexkit:better-auth> -->
+
+Better Auth also needs a strong `BETTER_AUTH_SECRET` (32+ random characters via `openssl rand -base64 32`).
+
+<!-- </convexkit:better-auth> -->
 
 ---
 
@@ -774,8 +783,30 @@ npm update @tanstack/react-start @tanstack/react-router @tanstack/react-query @t
 
 ```bash
 npx convex update
-npm update convex @convex-dev/better-auth @convex-dev/react-query
+npm update convex @convex-dev/react-query
 ```
+
+<!-- <convexkit:better-auth> -->
+
+With Better Auth:
+
+```bash
+npm update @convex-dev/better-auth
+```
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+With Clerk:
+
+```bash
+npm update @clerk/tanstack-react-start
+```
+
+<!-- </convexkit:clerk> -->
+
+<!-- <convexkit:cloudflare> -->
 
 ### Upgrading Cloudflare
 
@@ -785,8 +816,10 @@ npm update wrangler @cloudflare/vite-plugin
 
 Check `compatibility_date` in `wrangler.jsonc` and update to a recent date.
 
+<!-- </convexkit:cloudflare> -->
+
 ### Known Breaking Changes
 
 - **TanStack Start v1.154+**: `start.tsx` and `server.ts` entry points simplified (see Architecture doc)
-- **Convex 1.30+**: New auth patterns — check `@convex-dev/better-auth` migration notes
+- **Convex 1.30+**: New auth patterns — check the migration notes of your sign-in package
 - **Cloudflare Vite Plugin**: `nodejs_compat` auto-added — use `nodejs_compat_v2` to avoid duplicates

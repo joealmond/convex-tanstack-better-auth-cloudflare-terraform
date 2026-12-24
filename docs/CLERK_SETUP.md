@@ -28,11 +28,15 @@ CLERK_JWT_ISSUER_DOMAIN=https://your-domain.clerk.accounts.dev
 npx convex env set CLERK_JWT_ISSUER_DOMAIN "https://your-domain.clerk.accounts.dev"
 ```
 
+<!-- <convexkit:cloudflare> -->
+
 ## Cloudflare deployment
 
 For a generated Cloudflare app, `npm run infra:bootstrap` sets the issuer on the selected preview Convex deployment. `npm run deploy:preview` places the publishable key in the Worker configuration and installs `CLERK_SECRET_KEY` as a Worker secret before its smoke check. No Clerk key is committed.
 
-For GitHub deployment, set `CLERK_SECRET_KEY` as a protected Environment Secret and `CLERK_PUBLISHABLE_KEY` plus `CLERK_JWT_ISSUER_DOMAIN` as Environment Variables for both preview and production. The workflow sets the Convex issuer and Worker secret for the selected environment. Keep distinct Clerk applications or keys for preview and production.
+For GitHub deployment, set `CLERK_SECRET_KEY` as a protected Environment Secret and `CLERK_PUBLISHABLE_KEY` plus `CLERK_JWT_ISSUER_DOMAIN` as Environment Variables for both preview and production. The workflow sets the Convex issuer and Worker secret for the selected environment. Keep distinct Clerk applications or keys for preview and production. Production preflight rejects a missing `CLERK_WEBHOOK_SECRET`.
+
+<!-- </convexkit:cloudflare> -->
 
 ## Generated architecture
 
@@ -55,8 +59,8 @@ npx convex env set CLERK_WEBHOOK_SECRET  # paste the whsec_ signing secret at th
 
 The signed webhook queues application cleanup only after Clerk confirms identity deletion.
 Billing-enabled apps also persist the provider tombstone. This webhook is required for cleanup
-even when billing is not selected. Production preflight rejects a missing signing secret;
-account deletion is unavailable until it is configured. The account page holds a short Checkout-blocking lease while the
+even when billing is not selected. Account deletion is unavailable until its signing secret is
+configured. The account page holds a short Checkout-blocking lease while the
 client requests deletion. An uncertain provider response retains the lease until its ten-minute
 expiry; a browser error cannot safely establish that Clerk did not delete the identity.
 

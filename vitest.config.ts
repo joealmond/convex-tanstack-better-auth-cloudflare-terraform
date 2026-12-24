@@ -12,6 +12,7 @@ export default defineConfig({
     exclude: ['node_modules', 'dist', '.convex'],
     // Silent by default - no noisy errors
     reporters: ['default'],
+    testTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html'],

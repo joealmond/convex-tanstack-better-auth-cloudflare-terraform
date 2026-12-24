@@ -36,4 +36,12 @@ npx convex env set --prod SITE_URL https://app.example.com
 Use the same exact public URL in auth redirect and trusted-origin settings. Vercel's changing deploy-preview
 URLs need a stable preview domain for account email and redirect-based auth.
 
+<!-- <convexkit:signed-in-smoke> -->
+
+With a disposable preview project deployed, run
+`E2E_RUN_AUTH=true E2E_BASE_URL=https://your-preview-host npm run test:e2e:auth`.
+It signs up a test account, sends a message, and uploads a file.
+
+<!-- </convexkit:signed-in-smoke> -->
+
 See Vercel's current [TanStack Start deployment guide](https://vercel.com/kb/guide/deploy-a-tanstack-start-app-to-vercel).

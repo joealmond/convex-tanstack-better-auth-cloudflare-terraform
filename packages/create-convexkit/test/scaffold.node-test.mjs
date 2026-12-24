@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  cpSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 
@@ -43,9 +51,20 @@ test('creates the default Better Auth + Cloudflare application', () => {
     assert.doesNotMatch(readFileSync(join(target, 'convex/users.ts'), 'utf8'), /internal\.billing/)
     assert.doesNotMatch(readFileSync(join(target, 'convex/crons.ts'), 'utf8'), /internal\.files/)
     assert.equal(existsSync(join(target, 'packages/create-convexkit')), false)
-    assert.equal(existsSync(join(target, 'ROADMAP.md')), false)
     assert.equal(existsSync(join(target, 'CONTRIBUTING.md')), false)
     assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Effect \(required\)/)
+    // The kit's own work system must not reach new apps.
+    for (const name of [
+      '.forgejo',
+      '.issue-work',
+      '.gitleaksignore',
+      'CLAUDE.md',
+      'INBOX.md',
+      'docs/archive',
+      'tools',
+    ])
+      assert.equal(existsSync(join(target, name)), false, name)
+    assert.doesNotMatch(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /kit-only|issue-start/)
     assert.equal(existsSync(join(target, '.github/workflows/ci.yml')), true)
     assert.equal(existsSync(join(target, 'docs/index.md')), false)
     assert.match(readFileSync(join(target, 'docs/README.md'), 'utf8'), /app documentation/)
@@ -185,6 +204,7 @@ test('applies Clerk and Netlify provider overlays', () => {
   try {
     assert.equal(existsSync(join(target, 'netlify.toml')), true)
     assert.equal(existsSync(join(target, 'src/lib/auth-client.ts')), false)
+    assert.equal(existsSync(join(target, 'src/lib/session-cookie.ts')), false)
     assert.equal(existsSync(join(target, 'convex/auth.ts')), false)
     assert.equal(existsSync(join(target, 'convex/clerkWebhook.ts')), true)
     assert.match(readFileSync(join(target, 'convex/http.ts'), 'utf8'), /\/api\/clerk\/webhook/)
@@ -346,5 +366,141 @@ test('generated file example schedules orphan cleanup', () => {
     )
   } finally {
     rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('guides in a new app name only pages, host files, scripts and commands that the app has', () => {
+  const betterAuth = ['AUTH_EMAIL.md', 'AUTH_SOLUTION.md']
+  const cloudflare = [
+    'CLOUDFLARE_FEATURES.md',
+    'PRODUCTION_DEPLOYMENT_CHECKLIST.md',
+    'PUBLIC_PREVIEW_CHECKLIST.md',
+  ]
+  const choicePages = [
+    ...betterAuth,
+    'CLERK_SETUP.md',
+    ...cloudflare,
+    'NETLIFY_SETUP.md',
+    'VERCEL_SETUP.md',
+  ]
+  const terraformSettings = readFileSync(join(repository, 'infrastructure/variables.tf'), 'utf8')
+  const signInGuides = [
+    'MOBILE.md',
+    'OPTIONAL_FEATURES.md',
+    'PRODUCTION_DEPLOYMENT_CHECKLIST.md',
+    'PUBLIC_PREVIEW_CHECKLIST.md',
+    'TROUBLESHOOTING.md',
+  ].map((name) => `docs/${name}`)
+  for (const [args, pages, needed] of [
+    [
+      [],
+      [...betterAuth, ...cloudflare],
+      [
+        'npm run preflight:deploy',
+        '[account email setup](AUTH_EMAIL.md)',
+        'create a widget',
+        'https://challenges.cloudflare.com` to `script-src`',
+        'https://challenges.cloudflare.com/turnstile/',
+        'wrangler r2 bucket create',
+        'under both `env.preview` and `env.production`',
+        '"r2_buckets"',
+        'env set --prod BETTER_AUTH_SECRET',
+        'npx convex env set BETTER_AUTH_SECRET',
+        'Generate the auth secret with:',
+        'needs a strong `BETTER_AUTH_SECRET`',
+        'npm install better-auth-capacitor',
+        "'capacitor://localhost',  // iOS",
+        '## Google Sign-In Does Not Appear',
+        '/api/auth/callback/google',
+        '[Cloudflare features](CLOUDFLARE_FEATURES.md)',
+      ],
+    ],
+    [
+      ['--examples', 'chat,files', '--terraform'],
+      [...betterAuth, ...cloudflare],
+      ['npm run test:e2e:auth', 'terraform -chdir=infrastructure apply', 'enable_turnstile'],
+    ],
+    [['--preset', 'team-saas'], [...betterAuth, ...cloudflare], []],
+    [
+      ['--deploy', 'vercel', '--examples', 'chat,files'],
+      [...betterAuth, 'VERCEL_SETUP.md'],
+      ['npm run test:e2e:auth'],
+    ],
+    [
+      ['--deploy', 'netlify', '--examples', 'all'],
+      [...betterAuth, 'NETLIFY_SETUP.md'],
+      ['npm run test:e2e:auth'],
+    ],
+    [
+      ['--auth', 'clerk', '--examples', 'all'],
+      ['CLERK_SETUP.md', ...cloudflare],
+      [
+        'npm run infra:bootstrap',
+        'Production preflight',
+        'compatibility_date',
+        'extend the `frame-src` line',
+        'env set --prod CLERK_JWT_ISSUER_DOMAIN',
+        'no tested sign-in for the phone app with Clerk',
+        'values of its development instance',
+        'With Clerk, the wizard asks',
+        'npm update @clerk/tanstack-react-start',
+        'production` GitHub environment, for Clerk',
+        'preview` GitHub environment, for Clerk',
+      ],
+    ],
+    [['--auth', 'clerk', '--deploy', 'vercel'], ['CLERK_SETUP.md', 'VERCEL_SETUP.md'], []],
+  ]) {
+    const { root, target } = scaffold(args)
+    try {
+      const { scripts } = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8'))
+      const guides = readdirSync(target, { recursive: true }).filter((path) => path.endsWith('.md'))
+      assert.ok(guides.includes('docs/CONFIGURATION.md'))
+      const missing = guides.flatMap((guide) => {
+        const text = readFileSync(join(target, guide), 'utf8')
+        const names = (pattern) => [...text.matchAll(pattern)].map((match) => match[1])
+        return [
+          ...names(/\]\((?![a-z]+:|[#/])([^)#\s]+)/g).filter(
+            (path) => !existsSync(join(target, dirname(guide), path))
+          ),
+          ...names(
+            /(?<![\w/.-])(?:\.\/)?((?:docs|infrastructure|scripts)\/[\w./-]+\.(?:example|md|mjs|sh|tf)\b)/g
+          ).filter(
+            (path) => !existsSync(join(target, path)) && !text.includes(`Create \`${path}\``)
+          ),
+          ...names(/npm run ([\w:-]+)/g).filter((name) => !scripts[name]),
+          ...names(/npx convex run (\w+):/g).filter(
+            (name) => !existsSync(join(target, `convex/${name}.ts`))
+          ),
+          ...names(/(?<![\w/.-])(netlify\.toml|vercel\.json|wrangler\.jsonc)\b/g).filter(
+            (path) => !existsSync(join(target, path))
+          ),
+          ...names(/\b(preflight)\b/gi).filter(() => !scripts['preflight:deploy']),
+          ...names(
+            /^(terraform \w+|.*-chdir=.*|cd infrastructure|```hcl|.*\.tfvars.*|.*includes Terraform.*)$/gm
+          ).filter(() => !existsSync(join(target, 'infrastructure'))),
+          ...[...text.matchAll(/```hcl\n([\s\S]*?)```/g)]
+            .flatMap(([, block]) => [...block.matchAll(/^(\w+) *=/gm)].map((match) => match[1]))
+            .filter((name) => !terraformSettings.includes(`variable "${name}"`)),
+          ...names(
+            args.includes('clerk')
+              ? /(better[ -]?auth|BETTER_AUTH_\w+|(?:VITE_)?GOOGLE_\w+|trustedOrigins|\/api\/auth\/)/gi
+              : /(clerk)/gi
+          ).filter(() => signInGuides.includes(guide)),
+        ].map((name) => `${guide}: ${name}`)
+      })
+      assert.deepEqual(missing, [], args.join(' '))
+      for (const name of ['LAUNCH.md', 'STACK_UPDATE.md', 'VALIDATION.md'])
+        assert.equal(existsSync(join(target, 'docs', name)), false, name)
+      assert.deepEqual(
+        choicePages.filter((name) => existsSync(join(target, 'docs', name))),
+        choicePages.filter((name) => pages.includes(name)),
+        args.join(' ')
+      )
+      const text = guides.map((guide) => readFileSync(join(target, guide), 'utf8')).join('\n')
+      assert.doesNotMatch(text, /convexkit:/)
+      for (const part of needed) assert.ok(text.includes(part), `${args.join(' ')}: ${part}`)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   }
 })

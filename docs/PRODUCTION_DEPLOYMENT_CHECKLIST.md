@@ -22,14 +22,21 @@ Make sure you have production values for:
 CONVEX_DEPLOYMENT=prod:your-production-deployment-name
 VITE_CONVEX_URL=https://your-production-deployment.convex.cloud
 VITE_CONVEX_SITE_URL=https://your-production-deployment.convex.site
-BETTER_AUTH_SECRET=your-production-secret
 SITE_URL=https://your-production-domain.com
-VITE_GOOGLE_AUTH_ENABLED=false
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
 CLOUDFLARE_API_TOKEN=...
 CLOUDFLARE_ACCOUNT_ID=...
 CUSTOM_DOMAIN=your-production-domain.com
+```
+
+<!-- <convexkit:better-auth> -->
+
+Better Auth also needs:
+
+```bash
+BETTER_AUTH_SECRET=your-production-secret
+VITE_GOOGLE_AUTH_ENABLED=false
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 ```
 
 Generate a new production auth secret with:
@@ -38,7 +45,26 @@ Generate a new production auth secret with:
 openssl rand -base64 32
 ```
 
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+Clerk also needs the values of its production instance, as described in [Clerk setup](CLERK_SETUP.md):
+
+```bash
+CLERK_PUBLISHABLE_KEY=pk_live_...
+CLERK_SECRET_KEY=sk_live_...
+CLERK_JWT_ISSUER_DOMAIN=https://your-clerk-issuer
+CLERK_WEBHOOK_SECRET=whsec_...
+```
+
+In production, Clerk loads its script from a host of your own, such as `https://clerk.your-domain.com`. Add that host to `script-src` and `connect-src` in `src/lib/security-headers.ts`; until then the app's Content-Security-Policy blocks it.
+
+<!-- </convexkit:clerk> -->
+
 ## 3. Provision production infrastructure
+
+<!-- <convexkit:terraform> -->
 
 If using optional Terraform-managed KV, R2, Turnstile, or Web Analytics:
 
@@ -49,12 +75,21 @@ terraform -chdir=infrastructure plan
 terraform -chdir=infrastructure apply
 ```
 
+<!-- </convexkit:terraform> -->
+
 Wrangler and the Deploy workflow own the Worker and its Custom Domain; Terraform intentionally does not.
 
 ## 4. Set Convex production env vars
 
 ```bash
 npx convex env set --prod SITE_URL "$SITE_URL"
+```
+
+<!-- <convexkit:better-auth> -->
+
+With Better Auth:
+
+```bash
 printf %s "$BETTER_AUTH_SECRET" | npx convex env set --prod BETTER_AUTH_SECRET
 # Optional, only when Google OAuth is enabled:
 npx convex env set --prod GOOGLE_CLIENT_ID "$GOOGLE_CLIENT_ID"
@@ -63,7 +98,22 @@ printf %s "$GOOGLE_CLIENT_SECRET" | npx convex env set --prod GOOGLE_CLIENT_SECR
 
 For Better Auth apps, configure verification, recovery, and deletion email as described in [account email setup](AUTH_EMAIL.md). The production preflight requires `AUTH_EMAIL_PROVIDER=resend`, `AUTH_EMAIL_FROM`, and `RESEND_API_KEY` on the production Convex deployment. Keep the API key in Convex's environment variables or inject it from your team's secret manager; no credential belongs in this repository.
 
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+With Clerk:
+
+```bash
+npx convex env set --prod CLERK_JWT_ISSUER_DOMAIN "$CLERK_JWT_ISSUER_DOMAIN"
+npx convex env set --prod CLERK_WEBHOOK_SECRET  # paste the whsec_ signing secret at the prompt
+```
+
+<!-- </convexkit:clerk> -->
+
 ## 5. Optionally configure Google OAuth for production
+
+<!-- <convexkit:better-auth> -->
 
 Google OAuth is optional. The app can launch with anonymous realtime messaging when `VITE_GOOGLE_AUTH_ENABLED=false`.
 
@@ -74,6 +124,14 @@ https://your-production-domain.com/api/auth/callback/google
 ```
 
 If you are temporarily using the production `workers.dev` URL, use that exact URL instead.
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+With Clerk, Google sign-in is optional and is switched on in the Clerk dashboard. The app has no Google settings of its own.
+
+<!-- </convexkit:clerk> -->
 
 ## 6. Add GitHub production secrets
 
@@ -87,11 +145,22 @@ Before using the production deploy workflow, add these repository secrets:
 
 Set `APP_URL_PROD` and `CLOUDFLARE_WORKER_NAME_PROD` as repository variables. Keep the corresponding preview values and Convex URLs distinct. For a Custom Domain, set `CLOUDFLARE_CUSTOM_DOMAIN_PROD` to the exact `APP_URL_PROD` hostname. The workflow stops before changing Convex or Cloudflare when a selected production value is absent or points at preview.
 
+<!-- <convexkit:clerk> -->
+
+In the `production` GitHub environment, for Clerk, also set `CLERK_SECRET_KEY` as a secret, and `CLERK_PUBLISHABLE_KEY` and `CLERK_JWT_ISSUER_DOMAIN` as variables. The workflow stops without them.
+
+<!-- </convexkit:clerk> -->
+
 Before deployment, confirm that email-allowlisted administrators have verified email ownership.
 An unverified email/password signup must remain a regular user even when the email is allowlisted.
+
+<!-- <convexkit:signed-in-smoke> -->
+
 Run the authenticated smoke test against a dedicated preview backend with
 `E2E_RUN_AUTH=true E2E_BASE_URL=https://your-preview-host npm run test:e2e:auth`.
 This creates a test account, message, and file; use a disposable preview project.
+
+<!-- </convexkit:signed-in-smoke> -->
 
 ## 7. Deploy production
 

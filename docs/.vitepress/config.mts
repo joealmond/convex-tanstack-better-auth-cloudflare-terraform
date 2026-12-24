@@ -4,6 +4,7 @@ export default defineConfig({
   title: 'ConvexKit',
   description: 'Production-ready TanStack Start + Convex application scaffolder',
   base: process.env.DOCS_BASE ?? '/',
+  srcExclude: ['archive/**'],
   cleanUrls: true,
   lastUpdated: true,
   ignoreDeadLinks: [/^http:\/\/localhost/],

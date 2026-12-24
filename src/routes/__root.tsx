@@ -1,6 +1,7 @@
 import { createRootRouteWithContext, useRouteContext } from '@tanstack/react-router'
 import { Outlet, HeadContent, Scripts } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { getRequestHeaders } from '@tanstack/react-start/server'
 import { ConvexBetterAuthProvider } from '@convex-dev/better-auth/react'
 import type { AuthClient } from '@convex-dev/better-auth/react'
 import { Toaster } from 'sonner'
@@ -10,6 +11,7 @@ import { AdminToolbar } from '@/components/AdminToolbar'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { authClient } from '@/lib/auth-client'
 import { getToken } from '@/lib/auth-server'
+import { mayHaveSession } from '@/lib/session-cookie'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ConvexQueryClient } from '@convex-dev/react-query'
 
@@ -17,7 +19,7 @@ import '../styles/globals.css'
 
 // Get auth information for SSR using available cookies
 const getAuth = createServerFn({ method: 'GET' }).handler(async () => {
-  return await getToken()
+  return mayHaveSession(getRequestHeaders()) ? await getToken() : undefined
 })
 
 export const Route = createRootRouteWithContext<{

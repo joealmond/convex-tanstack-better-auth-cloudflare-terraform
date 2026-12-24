@@ -1,6 +1,12 @@
 # Cloudflare Features Guide
 
-This template includes Terraform configuration for many Cloudflare features, all in the **free tier**.
+Cloudflare features this app can use, all in the **free tier**.
+
+<!-- <convexkit:terraform> -->
+
+Terraform can create four of them for you: KV, R2, Turnstile and Web Analytics. It sets no rate limits: for those at Cloudflare's edge see "Via Cloudflare Dashboard" in [Rate limiting](RATE_LIMITING.md).
+
+<!-- </convexkit:terraform> -->
 
 ## Free Tier Limits
 
@@ -18,17 +24,19 @@ This template includes Terraform configuration for many Cloudflare features, all
 
 ---
 
+<!-- <convexkit:terraform> -->
+
 ## Enabling Features
 
-Edit `terraform.tfvars`:
+Edit `terraform.tfvars` and keep only what you need:
 
 ```hcl
-# Production recommended
-enable_turnstile        = true
-enable_rate_limiting    = true   # Requires custom domain
-enable_security_headers = true   # Requires custom domain
-enable_cache_rules      = true   # Requires custom domain
-enable_analytics        = true   # Requires custom domain
+enable_kv_cache    = true
+enable_r2_storage  = true
+enable_turnstile   = true
+turnstile_domains  = ["localhost", "your-domain.com"]
+enable_analytics   = true            # Requires custom domain
+cloudflare_zone_id = "your-zone-id"  # Required by enable_analytics
 ```
 
 Then apply:
@@ -40,11 +48,15 @@ terraform apply
 
 ---
 
+<!-- </convexkit:terraform> -->
+
 ## Feature Details
 
 ### Turnstile (Bot Protection)
 
 **What**: CAPTCHA alternative that's invisible to most users.
+
+<!-- <convexkit:terraform> -->
 
 **Enable**:
 
@@ -59,6 +71,12 @@ turnstile_domains = ["localhost", "your-domain.com"]
 terraform output turnstile_site_key
 terraform output turnstile_secret_key
 ```
+
+<!-- </convexkit:terraform> -->
+
+**By hand**: create a widget for your domain and `localhost` in the Cloudflare dashboard, under Turnstile. It shows the site key and the secret key.
+
+**Let the browser load it**: add `https://challenges.cloudflare.com` to `script-src` and to `frame-src` in `src/lib/security-headers.ts`; the app's Content-Security-Policy blocks the widget until then. Where the file has one, extend the `frame-src` line, because a browser ignores a second; where it has none, add `"frame-src 'self' https://challenges.cloudflare.com"`.
 
 **Frontend integration**:
 
@@ -116,11 +134,17 @@ const verifyTurnstile = async (token: string) => {
 - Files that need real-time sync
 - Simpler integration
 
+<!-- <convexkit:terraform> -->
+
 **Enable**:
 
 ```hcl
 enable_r2_storage = true
 ```
+
+<!-- </convexkit:terraform> -->
+
+**By hand**: `npx wrangler r2 bucket create YOUR-BUCKET`, then use that name in the binding below.
 
 **Usage in Workers**:
 
@@ -140,7 +164,7 @@ export default {
 }
 ```
 
-**Add binding to wrangler.jsonc**:
+**Add binding to wrangler.jsonc**, under both `env.preview` and `env.production`, because Wrangler does not pass it on to them from the top level:
 
 ```jsonc
 {
@@ -155,74 +179,7 @@ export default {
 
 ---
 
-### Rate Limiting
-
-**What**: Protect auth endpoints from brute force attacks.
-
-**Default rules**:
-
-1. `/api/auth/*` - 10 requests/minute per IP
-2. `/api/auth/sign-in/*` - 5 requests/5 minutes per IP (stricter)
-
-**Blocked users** see a Cloudflare error page for:
-
-- 10 minutes (general auth)
-- 1 hour (login attempts)
-
-**Enable**:
-
-```hcl
-enable_rate_limiting = true  # Requires custom domain
-```
-
-**Customize** in `main.tf`:
-
-```hcl
-requests_per_period = 20     # Allow more requests
-period              = 120    # Per 2 minutes
-mitigation_timeout  = 300    # Block for 5 minutes
-```
-
----
-
-### Security Headers
-
-**What**: HTTP headers that protect against common attacks.
-
-**Headers added**:
-
-| Header                 | Value                           | Protects Against |
-| ---------------------- | ------------------------------- | ---------------- |
-| X-Content-Type-Options | nosniff                         | MIME sniffing    |
-| X-Frame-Options        | DENY                            | Clickjacking     |
-| Referrer-Policy        | strict-origin-when-cross-origin | Referrer leaks   |
-| Permissions-Policy     | geolocation=(), etc.            | Feature abuse    |
-
-**Enable**:
-
-```hcl
-enable_security_headers = true  # Requires custom domain
-```
-
----
-
-### Cache Rules
-
-**What**: Cache static assets at Cloudflare's edge for faster loading.
-
-**Default caching**:
-
-- JS, CSS, images, fonts, icons
-- Edge TTL: 1 day
-- Browser TTL: 1 hour
-
-**Enable**:
-
-```hcl
-enable_cache_rules = true  # Requires custom domain
-```
-
----
+<!-- <convexkit:terraform> -->
 
 ### Web Analytics
 
@@ -238,12 +195,15 @@ enable_cache_rules = true  # Requires custom domain
 **Enable**:
 
 ```hcl
-enable_analytics = true  # Requires custom domain
+enable_analytics   = true            # Requires custom domain
+cloudflare_zone_id = "your-zone-id"  # From Cloudflare dashboard
 ```
 
 **View**: Cloudflare Dashboard → Analytics → Web Analytics
 
 ---
+
+<!-- </convexkit:terraform> -->
 
 ### DDoS Protection
 
@@ -279,13 +239,7 @@ Some features require a custom domain because they work at the DNS/zone level:
 
 1. Add domain to Cloudflare
 2. Update nameservers at your registrar
-3. Configure in terraform.tfvars:
-
-```hcl
-custom_domain      = "example.com"
-custom_subdomain   = "app"           # or "" for apex
-cloudflare_zone_id = "your-zone-id"  # From Cloudflare dashboard
-```
+3. Set the GitHub environment variables `CLOUDFLARE_CUSTOM_DOMAIN_PREVIEW` and `CLOUDFLARE_CUSTOM_DOMAIN_PROD` to the exact hostname of each app URL; the Deploy workflow connects the domain
 
 ---
 
@@ -303,7 +257,4 @@ Your Cloudflare API token needs these permissions:
 **Zone level** (if using custom domain):
 
 - DNS: Edit
-- Cache Rules: Edit
-- Rate Limiting: Edit
-- Transform Rules: Edit (for security headers)
 - Analytics: Read (if using analytics)

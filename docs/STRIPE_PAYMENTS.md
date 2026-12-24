@@ -72,7 +72,7 @@ For a subscription product, build these parts before enabling charges:
 4. Define one server-side entitlement function from recognized product prices, subscription state, and paid-through time. Use it at every paid Convex function, not just to hide UI controls. Include previously sold Price IDs when changing plans.
 5. Model invoice, refund, dispute, account export/deletion, retention, and customer-support handling for the actual business and jurisdiction. If issuing external accounting documents, use stable external IDs and reconcile an ambiguous provider result before retrying creation.
 
-Minimum tests: concurrent Checkout and retry, duplicate/out-of-order webhooks, failed payment and cancellation, mismatched customer/Price IDs, stale client redirects, and account deletion while a subscription is active. Finish with Stripe sandbox checks against the deployed backend and webhook endpoint. Ujfocim's invoicing, tax, legal text, and native-store policy are specific to that product.
+Minimum tests: concurrent Checkout and retry, duplicate/out-of-order webhooks, failed payment and cancellation, mismatched customer/Price IDs, stale client redirects, and account deletion while a subscription is active. Finish with Stripe sandbox checks against the deployed backend and webhook endpoint. Invoicing, tax, legal text, and native-store policy are specific to each product.
 
 ## Recover an uncertain Checkout
 

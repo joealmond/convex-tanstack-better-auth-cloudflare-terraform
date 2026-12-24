@@ -8,9 +8,9 @@ The edge-ready starter kit for TanStack Start, Convex, Better Auth, and Cloudfla
 [![CI](https://github.com/joealmond/convex-tanstack-better-auth-cloudflare-terraform/actions/workflows/ci.yml/badge.svg)](https://github.com/joealmond/convex-tanstack-better-auth-cloudflare-terraform/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-2563eb.svg)](CONTRIBUTING.md)
 ![Node >=22.12](https://img.shields.io/badge/node-%3E%3D22.12-14b8a6.svg)
-![Convex](https://img.shields.io/badge/Convex-1.45-111827.svg)
-![TanStack Start](https://img.shields.io/badge/TanStack_Start-1.168-ef4444.svg)
-![Better Auth](https://img.shields.io/badge/Better_Auth-1.6-7c3aed.svg)
+![Convex](https://img.shields.io/badge/Convex-1.51-111827.svg)
+![TanStack Start](https://img.shields.io/badge/TanStack_Start-1.170-ef4444.svg)
+![Better Auth](https://img.shields.io/badge/Better_Auth-1.7-7c3aed.svg)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-ready-f97316.svg)
 
 **[Open the live demo](https://convexkit-preview.jozsef-mandula.workers.dev)** · [Read the docs](https://joealmond.github.io/convex-tanstack-better-auth-cloudflare-terraform/)

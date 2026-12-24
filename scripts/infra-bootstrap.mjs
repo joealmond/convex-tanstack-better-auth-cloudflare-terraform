@@ -126,6 +126,7 @@ writeFileSync(
   { mode: 0o600 }
 )
 console.log(`Preview infrastructure is ready for ${requestedName}. Next: npm run deploy:preview`)
-console.log(
-  'Account email is optional for local/limited preview use; see docs/AUTH_EMAIL.md before production.'
-)
+if (selectedAuth === 'better-auth')
+  console.log(
+    'Account email is optional for local/limited preview use; see docs/AUTH_EMAIL.md before production.'
+  )

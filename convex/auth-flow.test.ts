@@ -27,9 +27,12 @@ it('signs up without a session and sends verification when account email is enab
   })
   expect(response.status).toBe(200)
   expect(await response.json()).toMatchObject({ token: null })
-  expect(send).toHaveBeenCalledOnce()
-  const body = JSON.parse(send.mock.calls[0]![1].body as string)
-  expect(body.subject).toBe('Verify your email address')
+  const accountEmails = () =>
+    send.mock.calls
+      .map((call) => JSON.parse(call[1].body as string))
+      .filter((email) => !email.subject.startsWith('Welcome'))
+  expect(accountEmails().map((email) => email.subject)).toEqual(['Verify your email address'])
+  const body = accountEmails()[0]
   expect(body.to).toBe('person@example.com')
   const verificationUrl = body.text.match(/https:\/\/\S+/)?.[0]
   expect(verificationUrl).toBeTruthy()
@@ -48,9 +51,12 @@ it('signs up without a session and sends verification when account email is enab
     }),
   })
   expect(resetRequest.status).toBe(200)
-  expect(send).toHaveBeenCalledTimes(2)
-  const resetBody = JSON.parse(send.mock.calls[1]![1].body as string)
-  expect(resetBody.subject).toBe('Reset your password')
+  const sent = accountEmails()
+  expect(sent.map((email) => email.subject)).toEqual([
+    'Verify your email address',
+    'Reset your password',
+  ])
+  const resetBody = sent[1]
   const resetUrl = new URL(resetBody.text.match(/https:\/\/\S+/)![0])
   const resetCallback = await t.fetch(`${resetUrl.pathname}${resetUrl.search}`, {
     headers: { Origin: 'https://app.example.com' },

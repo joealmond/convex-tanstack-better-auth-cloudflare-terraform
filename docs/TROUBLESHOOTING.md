@@ -38,7 +38,17 @@ Run the setup wizard:
 npm run setup
 ```
 
+<!-- <convexkit:better-auth> -->
+
 The wizard creates `.env.local`, generates `BETTER_AUTH_SECRET`, and can optionally set Convex backend env vars.
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+With Clerk, the wizard asks for your Convex URLs and Clerk keys and writes `.env.local`. Set `CLERK_JWT_ISSUER_DOMAIN` on Convex yourself, as described in [Clerk setup](CLERK_SETUP.md).
+
+<!-- </convexkit:clerk> -->
 
 ## Convex URLs Are Missing Or Invalid
 
@@ -53,6 +63,8 @@ Fix:
 2. Copy the `.convex.cloud` URL into `VITE_CONVEX_URL`.
 3. Copy the `.convex.site` URL into `VITE_CONVEX_SITE_URL`.
 4. Re-run `npm run dev`.
+
+<!-- <convexkit:better-auth> -->
 
 ## Google Sign-In Does Not Appear
 
@@ -75,9 +87,11 @@ printf %s "$GOOGLE_CLIENT_SECRET" | npx convex env set GOOGLE_CLIENT_SECRET
 
 Anonymous realtime messages work without Google OAuth.
 
+<!-- </convexkit:better-auth> -->
+
 ## Protected Routes Redirect To Home
 
-Protected routes such as file uploads require an authenticated session. If Google OAuth is disabled, those routes are intentionally unavailable from the default anonymous demo.
+Protected routes such as file uploads require an authenticated session. Anonymous visitors are sent to the home page on purpose.
 
 ## Convex Backend Env Vars Are Missing
 
@@ -89,8 +103,15 @@ Symptoms:
 Fix:
 
 ```bash
-printf %s "$BETTER_AUTH_SECRET" | npx convex env set BETTER_AUTH_SECRET
 npx convex env set SITE_URL "$SITE_URL"
+```
+
+<!-- <convexkit:better-auth> -->
+
+With Better Auth:
+
+```bash
+printf %s "$BETTER_AUTH_SECRET" | npx convex env set BETTER_AUTH_SECRET
 ```
 
 If Google OAuth is enabled:
@@ -99,6 +120,20 @@ If Google OAuth is enabled:
 npx convex env set GOOGLE_CLIENT_ID "$GOOGLE_CLIENT_ID"
 printf %s "$GOOGLE_CLIENT_SECRET" | npx convex env set GOOGLE_CLIENT_SECRET
 ```
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+With Clerk:
+
+```bash
+npx convex env set CLERK_JWT_ISSUER_DOMAIN "$CLERK_JWT_ISSUER_DOMAIN"
+```
+
+<!-- </convexkit:clerk> -->
+
+<!-- <convexkit:cloudflare> -->
 
 ## Wrangler Deploy Cannot Find `dist/server/wrangler.json`
 
@@ -133,6 +168,8 @@ VITE_CONVEX_URL=...
 VITE_CONVEX_SITE_URL=...
 CONVEX_DEPLOY_KEY_PREVIEW=...
 ```
+
+<!-- </convexkit:cloudflare> -->
 
 ## Generated Convex Types Are Missing
 

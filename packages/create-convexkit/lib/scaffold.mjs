@@ -537,38 +537,58 @@ function renderMaintenance(selected, target) {
 }
 
 function compose(options) {
+  const terraform = options.terraform && options.deploy === 'cloudflare'
   remove(options.target, [
     '.git',
     'packages/create-convexkit',
     'coverage',
     'output',
     '.github',
+    '.forgejo',
+    '.issue-work',
+    '.gitleaksignore',
+    'CLAUDE.md',
+    'INBOX.md',
+    'tools',
     'CHANGELOG.md',
     'CODE_OF_CONDUCT.md',
     'CONTRIBUTING.md',
-    'ROADMAP.md',
     'SECURITY.md',
     '.release-please-manifest.json',
     'release-please-config.json',
     'docs/.vitepress',
+    'docs/archive',
     'docs/assets',
     'docs/index.md',
     'docs/README.md',
+    'docs/LAUNCH.md',
+    'docs/STACK_UPDATE.md',
+    'docs/VALIDATION.md',
+    ...(options.deploy === 'cloudflare'
+      ? []
+      : [
+          'docs/CLOUDFLARE_FEATURES.md',
+          'docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md',
+          'docs/PUBLIC_PREVIEW_CHECKLIST.md',
+        ]),
+    ...(terraform ? [] : ['infrastructure']),
+    ...(options.deploy === 'vercel' ? [] : ['docs/VERCEL_SETUP.md']),
+    ...(options.deploy === 'netlify' ? [] : ['docs/NETLIFY_SETUP.md']),
+    ...(options.auth === 'clerk' ? [] : ['docs/CLERK_SETUP.md']),
     'scripts/validate-scaffold.mjs',
     'scripts/validate-local-auth.mjs',
     'scripts/setup.node-test.mjs',
     'scripts/sanitize-build-output.test.mjs',
     'scripts/check-convex-runtime-imports.test.mjs',
   ])
-  if (!options.terraform || options.deploy !== 'cloudflare')
-    remove(options.target, ['infrastructure'])
-
   if (options.auth === 'clerk') {
     copyOverlay('clerk', options.target)
     remove(options.target, [
       'src/lib/auth-client.ts',
       'src/components/AuthControls.test.tsx',
       'src/lib/auth-server.ts',
+      'src/lib/session-cookie.ts',
+      'src/lib/session-cookie.test.ts',
       'src/routes/reset-password.tsx',
       'src/routes/api/auth',
       'convex/auth.ts',
@@ -578,6 +598,7 @@ function compose(options) {
       'convex/authEmails.test.ts',
       'convex/userExport.test.ts',
       'docs/AUTH_EMAIL.md',
+      'docs/AUTH_SOLUTION.md',
       'convex/test.utils.ts',
       'convex/lib/customFunctions.test.ts',
       'convex/files.test.ts',
@@ -703,16 +724,33 @@ function compose(options) {
   } else configureWorkerNames(options.target)
   configurePackage(options.target, options)
   configureGeneratedChecks(options)
+  fitGuides(options)
   writeFileSync(join(options.target, 'README.md'), renderProjectReadme(options))
   writeFileSync(join(options.target, 'docs/CONFIGURATION.md'), renderConfigurationGuide(options))
   writeFileSync(
     join(options.target, 'docs/README.md'),
-    `# ${basename(options.target)} documentation\n\n- [Configuration](CONFIGURATION.md)\n${options.auth === 'better-auth' ? '- [Account email](AUTH_EMAIL.md)\n' : ''}- [Deployment](${options.deploy === 'cloudflare' ? 'PRODUCTION_DEPLOYMENT_CHECKLIST.md' : options.deploy === 'vercel' ? 'VERCEL_SETUP.md' : 'NETLIFY_SETUP.md'})\n- [Project accelerators](PROJECT_ACCELERATORS.md)\n- [Legal document drafts](legal-templates/README.md)\n`
+    `# ${basename(options.target)} documentation\n\n- [Configuration](CONFIGURATION.md)\n${options.auth === 'better-auth' ? '- [Account email](AUTH_EMAIL.md)\n' : ''}- [Deployment](${options.deploy === 'cloudflare' ? 'PRODUCTION_DEPLOYMENT_CHECKLIST.md' : options.deploy === 'vercel' ? 'VERCEL_SETUP.md' : 'NETLIFY_SETUP.md'})\n${options.deploy === 'cloudflare' ? '- [Cloudflare features](CLOUDFLARE_FEATURES.md)\n' : ''}- [Project accelerators](PROJECT_ACCELERATORS.md)\n- [Legal document drafts](legal-templates/README.md)\n`
   )
   writeFileSync(
     join(options.target, '.convexkit.json'),
     `${JSON.stringify({ version: 1, preset: options.preset, auth: options.auth, deploy: options.deploy, examples: options.selectedExamples, terraform: options.terraform, cliVersion, templateRef: options.templateDir ? 'local' : options.templateRef }, null, 2)}\n`
   )
+}
+
+function fitGuides({ target, auth, deploy }) {
+  const kept = [auth, deploy]
+  if (existsSync(join(target, 'e2e/authenticated-flow.spec.ts'))) kept.push('signed-in-smoke')
+  if (existsSync(join(target, 'infrastructure'))) kept.push('terraform')
+  const guides = readdirSync(join(target, 'docs')).filter((name) => name.endsWith('.md'))
+  for (const guide of ['AGENTS.md', ...guides.map((name) => `docs/${name}`)]) {
+    const path = join(target, guide)
+    const fitted = readFileSync(path, 'utf8').replace(
+      /<!-- <convexkit:([\w-]+)>[\s\S]*?<!-- <\/convexkit:\1> -->\s*/g,
+      (block, tag) =>
+        kept.includes(tag) ? block.replace(/<!-- <\/?convexkit:[^\n]*-->\s*/g, '') : ''
+    )
+    writeFileSync(path, fitted)
+  }
 }
 
 function configureGeneratedChecks(options) {

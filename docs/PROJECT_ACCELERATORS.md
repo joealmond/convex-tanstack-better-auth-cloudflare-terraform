@@ -29,9 +29,9 @@ ConvexKit supplies the common stack and examples. These recipes come from buildi
 ## Where to extend this template
 
 - `convex/maintenance.ts` handles the included chat and file records. Add each new user-owned table to account cleanup; inspect the generated version after choosing examples.
-- `docs/STRIPE_PAYMENTS.md` describes the billing example and the production upgrades learned from Ujfocim. Its invoicing and contract flow are project-owned.
+- `docs/STRIPE_PAYMENTS.md` describes the billing example and the production upgrades learned from a live product. Its invoicing and contract flow are project-owned.
 - `src/lib/logger.ts` is the existing logging boundary. Extend it rather than introducing another logger.
-- `docs/PRODUCTION_DEPLOYMENT_CHECKLIST.md` is the place to record project-specific release targets and smoke checks.
+- The deployment guide linked from `docs/README.md` is the place to record project-specific release targets and smoke checks.
 - `scripts/sanitize-build-output.mjs` and `scripts/check-convex-runtime-imports.mjs` are local, credential-free checks. Keep project policy and provider credentials out of these generic scripts.
 
 The larger product also added Cloudflare rule reconciliation, native builds, billing policy, and legal/account workflows. Those depend on its own domains, provider settings, data model, and obligations; choose and implement them explicitly for each product.

@@ -11,3 +11,4 @@ worker-configuration.d.ts
 infrastructure/.terraform
 *.tfstate*
 AGENTS.md
+.forgejo

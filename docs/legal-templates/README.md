@@ -1,6 +1,6 @@
 # Legal document starter kit
 
-These are editable **drafts**, adapted from the Ujfocim project's legal and operations materials. They are not published policies or legal advice. Keep only modules that match the generated app. Replace every `[PLACEHOLDER]`, verify each statement against the deployed product and provider agreements, and obtain local legal/accounting review before publishing or taking payments.
+These are editable **drafts**, adapted from a live product's legal and operations materials. They are not published policies or legal advice. Keep only modules that match the generated app. Replace every `[PLACEHOLDER]`, verify each statement against the deployed product and provider agreements, and obtain local legal/accounting review before publishing or taking payments.
 
 ## Start here
 
@@ -28,4 +28,4 @@ The template's account export and deletion features need product-specific review
 
 ## Source and reference
 
-Adapted from the user's Ujfocim repository (`docs/legal/` and legal routes), MIT licensed. Its original draft status and product claims do not carry over. [GDPR Articles 13–14](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679) cover privacy-information requirements; the [EDPB cookie guidance](https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-22023-technical-scope-art-53-eprivacy-directive_en) helps scope client-side storage review. Recheck the law and local requirements for the target market at launch.
+Adapted from the maintainer's own MIT-licensed material. Its original draft status and product claims do not carry over. [GDPR Articles 13–14](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679) cover privacy-information requirements; the [EDPB cookie guidance](https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-22023-technical-scope-art-53-eprivacy-directive_en) helps scope client-side storage review. Recheck the law and local requirements for the target market at launch.

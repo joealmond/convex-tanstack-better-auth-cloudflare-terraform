@@ -93,16 +93,18 @@ setupRouterSsrQueryIntegration({ router, queryClient })
 #### 5. Root Route (`src/routes/__root.tsx`)
 
 - Add `ConvexBetterAuthProvider` with `initialToken` from SSR
-- Implement `beforeLoad` that calls `getToken()` for SSR auth
+- Implement `beforeLoad` that calls `getToken()` for SSR auth, skipped for requests without any login header or cookie (each call is a billed Convex HTTP action). If you set Better Auth's `advanced.cookiePrefix` or rename its cookies, update `src/lib/session-cookie.ts`
 - Set auth on `convexQueryClient.serverHttpClient` during SSR
 
 ```typescript
 import { ConvexBetterAuthProvider } from '@convex-dev/better-auth/react'
 import { createServerFn } from '@tanstack/react-start'
+import { getRequestHeaders } from '@tanstack/react-start/server'
 import { getToken } from '@/lib/auth-server'
+import { mayHaveSession } from '@/lib/session-cookie'
 
 const getAuth = createServerFn({ method: 'GET' }).handler(async () => {
-  return await getToken()
+  return mayHaveSession(getRequestHeaders()) ? await getToken() : undefined
 })
 
 export const Route = createRootRouteWithContext<{

@@ -86,6 +86,8 @@ export function isWeb(): boolean {
 
 ### 5. Fix Auth for Native
 
+<!-- <convexkit:better-auth> -->
+
 Auth requests on native apps must go directly to your Convex backend — there's no SSR server to proxy through.
 
 ```typescript
@@ -105,7 +107,7 @@ export const authClient = createAuthClient({
 })
 ```
 
-### 6. Add Capacitor Origins to Trusted Origins
+Add the Capacitor origins to the trusted origins:
 
 ```typescript
 // convex/auth.ts — in your Better Auth config
@@ -119,15 +121,25 @@ trustedOrigins: [
 ],
 ```
 
-### 7. Make Server Functions Gracefully Fail
+Google sign-in on the phone needs more: see "OAuth / Sign-In on Native" below.
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+There is no tested sign-in for the phone app with Clerk in this guide. The app gets its Clerk session from the middleware in `src/start.tsx` and the server function in `src/routes/__root.tsx`, and the phone app has no server to run them. Try sign-in on a real phone before you build on it.
+
+<!-- </convexkit:clerk> -->
+
+### 6. Make Server Functions Gracefully Fail
 
 Server functions (`createServerFn`) don't work in SPA/Capacitor mode. Wrap them in try/catch:
 
 ```typescript
 // src/routes/__root.tsx
 beforeLoad: async (ctx) => {
-  // SSR mode: getAuth() fetches token server-side
-  // SPA mode (Capacitor): fails gracefully, client-side auth takes over
+  // SSR mode: getAuth() (your server function that reads the session) fetches token server-side
+  // SPA mode (Capacitor): fails gracefully, client-side sign-in must take over
   let token: string | null = null
   try {
     token = await getAuth()
@@ -143,7 +155,7 @@ beforeLoad: async (ctx) => {
 },
 ```
 
-### 8. Build, Sync, and Run
+### 7. Build, Sync, and Run
 
 ```bash
 npm run build          # Builds SSR + SPA shell
@@ -177,7 +189,7 @@ export default config
 
 ### Important: iOS Scheme Limitation
 
-WKWebView on iOS **cannot** use `http://` or `https://` as custom URL schemes. The Capacitor docs explicitly state this. Keep the default `capacitor://localhost` for iOS or your auth client will crash with `BetterAuthError: Invalid base URL`.
+WKWebView on iOS **cannot** use `http://` or `https://` as custom URL schemes. The Capacitor docs explicitly state this. Keep the default `capacitor://localhost` for iOS or your auth client can reject the base URL as invalid.
 
 ---
 
@@ -370,7 +382,7 @@ done
 echo "✅ All Capacitor Android plugins patched"
 ```
 
-**Commonly affected plugins**: `@capacitor/camera`, `@capacitor/geolocation`, `@capacitor/share`, `@capacitor/haptics`, `better-auth-capacitor`, `capacitor-camera-view`. The wildcard pattern above catches all Capacitor plugins automatically.
+**Commonly affected plugins**: `@capacitor/camera`, `@capacitor/geolocation`, `@capacitor/share`, `@capacitor/haptics`, `capacitor-camera-view`. The wildcard pattern above catches all Capacitor plugins automatically.
 
 Add to `package.json`:
 
@@ -413,6 +425,8 @@ Most mobile-first apps should lock to portrait:
 <activity android:screenOrientation="portrait" ...>
 ```
 
+<!-- <convexkit:better-auth> -->
+
 ### OAuth / Sign-In on Native
 
 Google OAuth blocks embedded WebViews. The solution uses `better-auth-capacitor` to open OAuth in the **system browser** (Safari/Chrome) and handle the callback via deep links.
@@ -422,6 +436,8 @@ Google OAuth blocks embedded WebViews. The solution uses `better-auth-capacitor`
 ```bash
 npm install better-auth-capacitor @capacitor/preferences @capacitor/app
 ```
+
+On Android, `better-auth-capacitor` can need the same ProGuard patch as the plugins above.
 
 #### Deep Link Setup
 
@@ -573,6 +589,8 @@ Add `{CONVEX_SITE_URL}/api/auth/callback/google` as an **Authorized redirect URI
 - **`Reflect.get` is required**: The Proxy must use `Reflect.get(target, prop, receiver)` for non-handler properties to preserve Convex's `$context` getter (which is a getter, not a plain property).
 - **signIn.social returns immediately on native**: The function returns while the system browser is still open. Check `result.error` for pre-redirect failures, but a missing `result.data` is normal on native.
 
+<!-- </convexkit:better-auth> -->
+
 ---
 
 ## Development Workflow
@@ -601,14 +619,12 @@ server: {
 - [ ] Install Capacitor core + CLI
 - [ ] Add iOS and Android platforms
 - [ ] Create platform detection utility (`src/lib/platform.ts`)
-- [ ] Update `auth-client.ts` with native baseURL
-- [ ] Add Capacitor origins to `trustedOrigins` in `convex/auth.ts`
-- [ ] Wrap `getAuth()` server function in try/catch for SPA fallback
+- [ ] Make sign-in work without a server (see "Fix Auth for Native" above)
+- [ ] Wrap the server function that reads the session in try/catch for SPA fallback
 - [ ] Add iOS privacy descriptions to Info.plist (camera, location, photos)
 - [ ] Create ProGuard patch script for Android
 - [ ] Add safe area inset CSS for status bar / notch / home indicator
 - [ ] Lock orientation to portrait
-- [ ] Configure OAuth flow for native (see "OAuth / Sign-In on Native" section above)
 - [ ] Test on real devices (simulator has camera/GPS limitations)
 
 ---
