@@ -31,7 +31,7 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "check": "npm run format:check && npm run lint -- --max-warnings=0 && npm run test:coverage && npm run test:cli && npm run test:setup && npm run test:infra && npm run test:guardrails && npm run check:convex-imports && npm run typecheck && npm audit --audit-level=low && npm run build && npm run docs:build",
-    "generate:routes": "node -e \"const{getConfig:g,Generator:G}=require('@tanstack/router-generator');new G({config:g({},process.cwd()),root:process.cwd()}).run()\"",
+    "generate:routes": "node -e \"console.error = (error) => { throw error }; import('vite').then((vite) => vite.resolveConfig({}, 'build'))\"",
     "sync:wrangler-config": "node scripts/generate-wrangler-config.mjs",
     "infra:bootstrap": "node scripts/infra-bootstrap.mjs",
     "preflight:deploy": "node scripts/deploy-preflight.mjs",

@@ -124,20 +124,22 @@ jobs:
         deploy: [cloudflare, vercel, netlify]
         examples: [all, none]
         include:
-          - { auth: better-auth, deploy: cloudflare, examples: chat }
-          - { auth: better-auth, deploy: cloudflare, examples: files }
-          - { auth: better-auth, deploy: cloudflare, examples: admin }
-          - { auth: better-auth, deploy: cloudflare, examples: forms }
-          - { auth: better-auth, deploy: cloudflare, examples: todos }
-          - { auth: better-auth, deploy: cloudflare, examples: ai }
-          - { auth: better-auth, deploy: cloudflare, examples: billing }
-          - { auth: better-auth, deploy: cloudflare, examples: email }
+          - { preset: personal, auth: better-auth, deploy: cloudflare, examples: chat }
+          - { preset: personal, auth: better-auth, deploy: cloudflare, examples: files }
+          - { preset: personal, auth: better-auth, deploy: cloudflare, examples: admin }
+          - { preset: personal, auth: better-auth, deploy: cloudflare, examples: forms }
+          - { preset: personal, auth: better-auth, deploy: cloudflare, examples: todos }
+          - { preset: personal, auth: better-auth, deploy: cloudflare, examples: ai }
+          - { preset: personal, auth: better-auth, deploy: cloudflare, examples: billing }
+          - { preset: personal, auth: better-auth, deploy: cloudflare, examples: email }
           - { preset: team-saas, auth: better-auth, deploy: cloudflare, examples: none }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci
       - name: Install, lint, test, typecheck, build, and audit generated app
         run: node scripts/validate-scaffold.mjs '${{ matrix.auth }}' '${{ matrix.deploy }}' '${{ matrix.examples }}' '${{ matrix.preset }}'
       - name: Print failure logs

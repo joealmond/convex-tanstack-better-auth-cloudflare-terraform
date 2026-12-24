@@ -21,9 +21,20 @@ npx vercel
 npx vercel --prod
 ```
 
-Vercel detects Nitro and emits server functions. `SITE_URL`, `BETTER_AUTH_SECRET`, account-email settings,
-and provider API keys are Convex backend values, not Vercel environment variables. Set them on the matching
-Convex deployment:
+<!-- <convexkit:clerk> -->
+
+With Clerk, also add `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` to the matching Vercel environment. `CLERK_JWT_ISSUER_DOMAIN` and `CLERK_WEBHOOK_SECRET` are Convex backend values; see [Clerk setup](CLERK_SETUP.md).
+
+<!-- </convexkit:clerk> -->
+
+<!-- <convexkit:better-auth> -->
+
+`BETTER_AUTH_SECRET`, Google and Apple sign-in keys and the account-email settings are Convex backend values, not Vercel environment variables. On a preview without a stable domain, keep account email disabled.
+
+<!-- </convexkit:better-auth> -->
+
+Vercel detects Nitro and emits server functions. `SITE_URL` and the API keys of the examples are Convex
+backend values, not Vercel environment variables. Set them on the matching Convex deployment:
 
 ```bash
 # Stable preview origin, using the selected development Convex deployment
@@ -34,7 +45,7 @@ npx convex env set --prod SITE_URL https://app.example.com
 ```
 
 Use the same exact public URL in auth redirect and trusted-origin settings. Vercel's changing deploy-preview
-URLs need a stable preview domain for account email and redirect-based auth.
+URLs need a stable preview domain for redirect-based auth.
 
 <!-- <convexkit:signed-in-smoke> -->
 

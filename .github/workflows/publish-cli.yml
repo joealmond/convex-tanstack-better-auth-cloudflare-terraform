@@ -55,6 +55,9 @@ jobs:
           if (tagged !== head) throw new Error('Publish checkout does not match the template tag')
           JS
 
+      - name: Install locked dependencies
+        run: npm ci
+
       - name: Validate the default generated application
         run: node scripts/validate-scaffold.mjs better-auth cloudflare all
 

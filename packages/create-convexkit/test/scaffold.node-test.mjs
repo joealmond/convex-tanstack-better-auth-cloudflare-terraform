@@ -386,10 +386,12 @@ test('guides in a new app name only pages, host files, scripts and commands that
   const terraformSettings = readFileSync(join(repository, 'infrastructure/variables.tf'), 'utf8')
   const signInGuides = [
     'MOBILE.md',
+    'NETLIFY_SETUP.md',
     'OPTIONAL_FEATURES.md',
     'PRODUCTION_DEPLOYMENT_CHECKLIST.md',
     'PUBLIC_PREVIEW_CHECKLIST.md',
     'TROUBLESHOOTING.md',
+    'VERCEL_SETUP.md',
   ].map((name) => `docs/${name}`)
   for (const [args, pages, needed] of [
     [
@@ -424,12 +426,18 @@ test('guides in a new app name only pages, host files, scripts and commands that
     [
       ['--deploy', 'vercel', '--examples', 'chat,files'],
       [...betterAuth, 'VERCEL_SETUP.md'],
-      ['npm run test:e2e:auth'],
+      [
+        'npm run test:e2e:auth',
+        '`BETTER_AUTH_SECRET`, Google and Apple sign-in keys and the account-email settings are Convex',
+      ],
     ],
     [
       ['--deploy', 'netlify', '--examples', 'all'],
       [...betterAuth, 'NETLIFY_SETUP.md'],
-      ['npm run test:e2e:auth'],
+      [
+        'npm run test:e2e:auth',
+        '`BETTER_AUTH_SECRET`, Google and Apple sign-in keys and the account-email settings are Convex',
+      ],
     ],
     [
       ['--auth', 'clerk', '--examples', 'all'],
@@ -448,7 +456,16 @@ test('guides in a new app name only pages, host files, scripts and commands that
         'preview` GitHub environment, for Clerk',
       ],
     ],
-    [['--auth', 'clerk', '--deploy', 'vercel'], ['CLERK_SETUP.md', 'VERCEL_SETUP.md'], []],
+    [
+      ['--auth', 'clerk', '--deploy', 'vercel'],
+      ['CLERK_SETUP.md', 'VERCEL_SETUP.md'],
+      ['`CLERK_SECRET_KEY` to the matching Vercel'],
+    ],
+    [
+      ['--auth', 'clerk', '--deploy', 'netlify'],
+      ['CLERK_SETUP.md', 'NETLIFY_SETUP.md'],
+      ['`CLERK_SECRET_KEY` to the matching Netlify'],
+    ],
   ]) {
     const { root, target } = scaffold(args)
     try {
