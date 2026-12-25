@@ -2,9 +2,10 @@
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { URL } from 'node:url'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import readline from 'node:readline/promises'
 import { stdin as input, stdout as output } from 'node:process'
+import { readEnv, updateEnv } from './env-file.mjs'
 
 const args = new Set(process.argv.slice(2))
 const dryRun = args.has('--dry-run')
@@ -31,26 +32,6 @@ Options:
 }
 
 const rl = readline.createInterface({ input, output })
-
-function parseEnvFile(path) {
-  if (!existsSync(path)) return {}
-
-  return Object.fromEntries(
-    readFileSync(path, 'utf8')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith('#') && line.includes('='))
-      .map((line) => {
-        const index = line.indexOf('=')
-        const key = line.slice(0, index).trim()
-        const value = line
-          .slice(index + 1)
-          .trim()
-          .replace(/^["']|["']$/g, '')
-        return [key, value]
-      })
-  )
-}
 
 async function prompt(label, defaultValue = '') {
   if (assumeYes) return defaultValue
@@ -100,7 +81,6 @@ VITE_GOOGLE_AUTH_ENABLED=${values.VITE_GOOGLE_AUTH_ENABLED}
 # --------------- Cloudflare (optional deploy) ---------------
 CLOUDFLARE_API_TOKEN=${values.CLOUDFLARE_API_TOKEN}
 CLOUDFLARE_ACCOUNT_ID=${values.CLOUDFLARE_ACCOUNT_ID}
-CUSTOM_DOMAIN=${values.CUSTOM_DOMAIN}
 
 # --------------- App Config ---------------
 VITE_APP_ENV=${values.VITE_APP_ENV}
@@ -136,8 +116,8 @@ try {
         throw new Error('Convex setup failed. Run npx convex dev --once, then rerun npm run setup.')
     }
   }
-  const existing = parseEnvFile(envPath)
-  const example = parseEnvFile(examplePath)
+  const existing = readEnv(envPath)
+  const example = readEnv(examplePath)
   const defaults = { ...example, ...existing }
 
   console.log('ConvexKit setup')
@@ -179,7 +159,6 @@ try {
     VITE_GOOGLE_AUTH_ENABLED: existing.VITE_GOOGLE_AUTH_ENABLED || 'false',
     CLOUDFLARE_API_TOKEN: realValue(defaults.CLOUDFLARE_API_TOKEN),
     CLOUDFLARE_ACCOUNT_ID: realValue(defaults.CLOUDFLARE_ACCOUNT_ID),
-    CUSTOM_DOMAIN: defaults.CUSTOM_DOMAIN || '',
     VITE_APP_ENV: defaults.VITE_APP_ENV || 'development',
     VITE_SENTRY_DSN: defaults.VITE_SENTRY_DSN || '',
   }
@@ -187,10 +166,12 @@ try {
   const configureGoogle = await confirm('Configure Google OAuth now?', false)
   if (configureGoogle) {
     values.GOOGLE_CLIENT_ID = await prompt('Google client ID', defaults.GOOGLE_CLIENT_ID || '')
-    values.GOOGLE_CLIENT_SECRET = await prompt(
-      'Google client secret',
-      defaults.GOOGLE_CLIENT_SECRET || ''
-    )
+    values.GOOGLE_CLIENT_SECRET =
+      (await prompt(
+        `Google client secret${defaults.GOOGLE_CLIENT_SECRET ? ' (Enter keeps the current one)' : ''}`
+      )) ||
+      defaults.GOOGLE_CLIENT_SECRET ||
+      ''
     values.VITE_GOOGLE_AUTH_ENABLED =
       values.GOOGLE_CLIENT_ID && values.GOOGLE_CLIENT_SECRET ? 'true' : 'false'
   }
@@ -216,18 +197,17 @@ try {
       }
     }
   }
-  const extraValues = Object.entries(existing)
-    .filter(([key]) => !(key in values))
-    .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
-    .join('\n')
-  const contents =
-    serializeEnv(values) + (extraValues ? `\n# Preserved project settings\n${extraValues}\n` : '')
+  const contents = serializeEnv(values)
 
   if (dryRun) {
     console.log(`\n--- ${envPath} preview ---`)
     console.log(contents.replace(/^(.*(?:SECRET|TOKEN|API_KEY).*)=(.*)$/gm, '$1=<redacted>'))
+    if (hadEnvFile) console.log(`Everything else in ${envPath} stays as it is.`)
   } else {
-    writeFileSync(envPath, contents, { mode: 0o600 })
+    if (!existsSync(envPath)) writeFileSync(envPath, contents, { mode: 0o600 })
+    const current = readEnv(envPath)
+    const changed = Object.entries(values).filter(([name, value]) => value !== current[name])
+    updateEnv(envPath, Object.fromEntries(changed))
     console.log(`\nWrote ${envPath}`)
   }
 

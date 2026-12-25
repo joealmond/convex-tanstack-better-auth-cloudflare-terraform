@@ -11,7 +11,9 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { Buffer } from 'node:buffer'
 import test from 'node:test'
+import { build } from 'esbuild'
 
 const repository = resolve('.')
 const cli = join(repository, 'packages/create-convexkit/bin/create-convexkit.mjs')
@@ -176,6 +178,11 @@ test('composes only selected examples for Vercel', () => {
   ])
   try {
     assert.equal(existsSync(join(target, 'vercel.json')), true)
+    const setup = spawnSync(process.execPath, ['scripts/setup.mjs', '--dry-run', '--yes'], {
+      cwd: target,
+      encoding: 'utf8',
+    })
+    assert.equal(setup.status, 0, setup.stderr)
     assert.equal(existsSync(join(target, 'wrangler.jsonc')), false)
     assert.equal(existsSync(join(target, 'worker-configuration.d.ts')), false)
     assert.equal(existsSync(join(target, 'infrastructure')), false)
@@ -203,6 +210,11 @@ test('applies Clerk and Netlify provider overlays', () => {
   ])
   try {
     assert.equal(existsSync(join(target, 'netlify.toml')), true)
+    const setup = spawnSync(process.execPath, ['scripts/setup.mjs', '--dry-run', '--yes'], {
+      cwd: target,
+      encoding: 'utf8',
+    })
+    assert.equal(setup.status, 0, setup.stderr)
     assert.equal(existsSync(join(target, 'src/lib/auth-client.ts')), false)
     assert.equal(existsSync(join(target, 'src/lib/session-cookie.ts')), false)
     assert.equal(existsSync(join(target, 'convex/auth.ts')), false)
@@ -230,6 +242,78 @@ test('applies Clerk and Netlify provider overlays', () => {
     assert.match(guide, /npx convex env set SITE_URL https:\/\/preview\.example\.com/)
     assert.match(guide, /npx convex env set --prod SITE_URL https:\/\/app\.example\.com/)
   } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a Clerk app lets the browser reach Clerk at the host its own key names and nowhere wider', async () => {
+  const { root, target } = scaffold(['--auth', 'clerk'])
+  const previous = process.env.CLERK_PUBLISHABLE_KEY
+  try {
+    const { outputFiles } = await build({
+      entryPoints: [join(target, 'src/lib/security-headers.ts')],
+      define: { 'import.meta.env': '{}' },
+      format: 'esm',
+      write: false,
+    })
+    const { applySecurityHeaders } = await import(
+      `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`
+    )
+    const policyFor = (key) => {
+      process.env.CLERK_PUBLISHABLE_KEY = key
+      const { headers } = applySecurityHeaders(
+        new globalThis.Response('ok'),
+        new globalThis.Request('https://app.example.com/')
+      )
+      return Object.fromEntries(
+        headers
+          .get('content-security-policy')
+          .split(';')
+          .map((directive) => directive.trim().split(' '))
+          .map(([name, ...sources]) => [name, sources])
+      )
+    }
+    const keyOf = (prefix, text) => `${prefix}${Buffer.from(text).toString('base64')}`
+
+    for (const [key, host] of [
+      [keyOf('pk_live_', 'clerk.shop.example$'), 'https://clerk.shop.example'],
+      [keyOf('pk_test_', 'example.accounts.dev$'), 'https://example.accounts.dev'],
+    ]) {
+      const policy = policyFor(key)
+      for (const [directive, needed] of [
+        ['script-src', [host, 'https://challenges.cloudflare.com', 'https://*.protect.clerk.com']],
+        ['connect-src', [host, 'https://*.protect.clerk.com:*']],
+        ['frame-src', ['https://challenges.cloudflare.com']],
+        ['worker-src', ["'self'", 'blob:']],
+      ])
+        for (const source of needed)
+          assert.ok(policy[directive]?.includes(source), `${directive} ${source}`)
+    }
+
+    const withoutKey = policyFor('')
+    for (const directive of ['default-src', 'script-src', 'connect-src', 'frame-src', 'worker-src'])
+      for (const source of withoutKey[directive])
+        assert.match(
+          source,
+          /^blob:$|^'[a-z-]+'$|^(?:https|wss):\/\/(?:\*\.)?[a-z]+\.[a-z.]+(?::\*)?$/
+        )
+    for (const malformed of [
+      'pk_live_',
+      'pk_live_%%%',
+      keyOf('sk_live_', 'clerk.shop.example$'),
+      keyOf('pk_live_', 'clerk.shop.example'),
+      keyOf('pk_live_', 'clerk.shop.example$x$'),
+      keyOf('pk_live_', 'localhost$'),
+      keyOf('pk_live_', '*.example$'),
+      keyOf('pk_live_', '*$'),
+      keyOf('pk_live_', 'clerk.shop.example https:$'),
+      keyOf('pk_live_', 'clerk.shop.example; object-src *$'),
+      keyOf('pk_live_', 'clerk.shop.example\nx.example$'),
+    ])
+      assert.deepEqual(policyFor(malformed), withoutKey, malformed)
+  } finally {
+    if (previous === undefined) delete process.env.CLERK_PUBLISHABLE_KEY
+    else process.env.CLERK_PUBLISHABLE_KEY = previous
     rmSync(root, { recursive: true, force: true })
   }
 })
@@ -369,6 +453,86 @@ test('generated file example schedules orphan cleanup', () => {
   }
 })
 
+test('a new app sends each key to the place where its code reads it', () => {
+  for (const args of [
+    [],
+    ['--deploy', 'vercel'],
+    ['--auth', 'clerk'],
+    ['--auth', 'clerk', '--deploy', 'netlify'],
+  ]) {
+    const { root, target } = scaffold([...args, '--examples', 'all'])
+    try {
+      const read = (path) => readFileSync(join(target, path), 'utf8')
+      const places = [...read('docs/CONFIGURATION.md').matchAll(/^- \*\*(.+?)\*\*(.*)$/gm)].map(
+        ([, place, text]) => [place, [...text.matchAll(/`([A-Z0-9_]+)`/g)].map((match) => match[1])]
+      )
+      const readOnConvex = readdirSync(join(target, 'convex'), { recursive: true })
+        .filter((path) => path.endsWith('.ts') && !path.endsWith('.test.ts'))
+        .flatMap((path) => [...read(`convex/${path}`).matchAll(/process\.env\.([A-Z0-9_]+)/g)])
+        .map((match) => match[1])
+        .concat('BETTER_AUTH_SECRET')
+      const readOnHost = ['CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY']
+      assert.deepEqual(
+        readdirSync(target, { recursive: true, withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map((entry) => join(entry.parentPath, entry.name))
+          .filter((path) => /(?<!\w)CUSTOM_DOMAIN/.test(readFileSync(path, 'utf8'))),
+        [],
+        'no script reads CUSTOM_DOMAIN'
+      )
+      const keys = [...read('.env.example').matchAll(/^([A-Z0-9_]+)=/gm)].map((match) => match[1])
+      assert.ok(keys.includes(args.includes('clerk') ? 'CLERK_SECRET_KEY' : 'BETTER_AUTH_SECRET'))
+      for (const key of keys)
+        assert.deepEqual(
+          places
+            .filter(([, names]) =>
+              names.some((name) => name === key || (name.endsWith('_') && key.startsWith(name)))
+            )
+            .map(([place]) => place),
+          [
+            key.startsWith('VITE_') || readOnHost.includes(key)
+              ? 'Hosting environment'
+              : readOnConvex.includes(key)
+                ? 'Convex deployment'
+                : 'Command-line tools only',
+          ],
+          `${args.join(' ')}: ${key}`
+        )
+      if (args.includes('--deploy')) {
+        const deployment = read('README.md').split('## Deployment')[1]
+        assert.match(
+          deployment,
+          /hosting environment.*\(docs\/CONFIGURATION\.md#where-each-value-belongs\)/
+        )
+        assert.doesNotMatch(deployment, /\.env\.example/)
+        assert.match(read('docs/CONFIGURATION.md'), /^## Where each value belongs$/m)
+      } else if (args.includes('clerk'))
+        assert.match(
+          read('docs/CONFIGURATION.md'),
+          /deploy scripts copy `CLERK_JWT_ISSUER_DOMAIN`.*`\.env\.local`/
+        )
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+})
+
+test('samples of the rate limiter stop a caller who is over the limit', () => {
+  for (const path of [
+    '.github/copilot-instructions.md',
+    'convex/lib/services/rateLimitService.ts',
+    'docs/ARCHITECTURE.md',
+    'docs/RATE_LIMITING.md',
+  ]) {
+    const calls = readFileSync(join(repository, path), 'utf8').match(/rateLimiter\.limit\([^)]*\)/g)
+    assert.deepEqual(
+      calls?.filter((call) => !call.includes('throws: true')),
+      [],
+      path
+    )
+  }
+})
+
 test('guides in a new app name only pages, host files, scripts and commands that the app has', () => {
   const betterAuth = ['AUTH_EMAIL.md', 'AUTH_SOLUTION.md']
   const cloudflare = [
@@ -384,15 +548,6 @@ test('guides in a new app name only pages, host files, scripts and commands that
     'VERCEL_SETUP.md',
   ]
   const terraformSettings = readFileSync(join(repository, 'infrastructure/variables.tf'), 'utf8')
-  const signInGuides = [
-    'MOBILE.md',
-    'NETLIFY_SETUP.md',
-    'OPTIONAL_FEATURES.md',
-    'PRODUCTION_DEPLOYMENT_CHECKLIST.md',
-    'PUBLIC_PREVIEW_CHECKLIST.md',
-    'TROUBLESHOOTING.md',
-    'VERCEL_SETUP.md',
-  ].map((name) => `docs/${name}`)
   for (const [args, pages, needed] of [
     [
       [],
@@ -413,6 +568,9 @@ test('guides in a new app name only pages, host files, scripts and commands that
         'npm install better-auth-capacitor',
         "'capacitor://localhost',  // iOS",
         '## Google Sign-In Does Not Appear',
+        'configure Better Auth email verification before',
+        'hook schedules `emails.enqueueWelcome`',
+        '### OAuth Fails Silently',
         '/api/auth/callback/google',
         '[Cloudflare features](CLOUDFLARE_FEATURES.md)',
       ],
@@ -446,11 +604,14 @@ test('guides in a new app name only pages, host files, scripts and commands that
         'npm run infra:bootstrap',
         'Production preflight',
         'compatibility_date',
-        'extend the `frame-src` line',
+        'of a Clerk app already lets the browser load the widget',
         'env set --prod CLERK_JWT_ISSUER_DOMAIN',
         'no tested sign-in for the phone app with Clerk',
         'values of its development instance',
         'With Clerk, the wizard asks',
+        "Clerk's Convex JWT must contain",
+        'server-managed Clerk role claim',
+        'nothing calls `emails.enqueueWelcome` yet',
         'npm update @clerk/tanstack-react-start',
         'production` GitHub environment, for Clerk',
         'preview` GitHub environment, for Clerk',
@@ -500,9 +661,13 @@ test('guides in a new app name only pages, host files, scripts and commands that
             .filter((name) => !terraformSettings.includes(`variable "${name}"`)),
           ...names(
             args.includes('clerk')
-              ? /(better[ -]?auth|BETTER_AUTH_\w+|(?:VITE_)?GOOGLE_\w+|trustedOrigins|\/api\/auth\/)/gi
+              ? /(better[ -]?auth|BETTER_AUTH_\w+|(?:VITE_)?GOOGLE_\w+|trustedOrigins|\/api\/auth\/|lib\/auth-client)/gi
               : /(clerk)/gi
-          ).filter(() => signInGuides.includes(guide)),
+          ).filter(() => guide.startsWith('docs/')),
+          ...names(/`(convex\/[\w/.-]+\.ts)`/g).filter(
+            (path) => guide === 'docs/RATE_LIMITING.md' && !existsSync(join(target, path))
+          ),
+          ...names(/\n(\n)$/g).map(() => 'empty last line, so the app fails its own format check'),
         ].map((name) => `${guide}: ${name}`)
       })
       assert.deepEqual(missing, [], args.join(' '))
@@ -512,6 +677,20 @@ test('guides in a new app name only pages, host files, scripts and commands that
         choicePages.filter((name) => existsSync(join(target, 'docs', name))),
         choicePages.filter((name) => pages.includes(name)),
         args.join(' ')
+      )
+      const limits = (path, pattern) =>
+        [
+          ...readFileSync(join(target, path), 'utf8')
+            .replaceAll(' 3_600_000,', ' hour,')
+            .replaceAll(' 60_000,', ' minute,')
+            .matchAll(pattern),
+        ].map((match) => match.slice(1))
+      assert.deepEqual(
+        limits('docs/RATE_LIMITING.md', /^\| `(\w+)` +\| (\d+) per (\w+) +\| (\d+) /gm),
+        limits(
+          'convex/lib/services/rateLimitService.ts',
+          /(\w+): \{\s*kind: [^{}]*?rate: (\d+),\s*period: (\w+)(?:,\s*capacity: (\d+))?/g
+        )
       )
       const text = guides.map((guide) => readFileSync(join(target, guide), 'utf8')).join('\n')
       assert.doesNotMatch(text, /convexkit:/)

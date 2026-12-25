@@ -27,4 +27,4 @@ For an incident: assign an incident lead, preserve request/error IDs and timelin
 
 ## Data lifecycle
 
-The daily Convex cron removes messages after 90 days and expired upload intents. Files remain until their owner deletes them or deletes the account. Account deletion queues removal of the user's files, file metadata, messages, intents, usage record, and Better Auth identity. Review the scheduler and deletion backlog after any outage.
+The daily Convex cron removes messages after 90 days and expired upload intents. Files remain until their owner deletes them or deletes the account. Account deletion queues removal of the user's files, file metadata, messages, intents, and usage record; the sign-in provider deletes the identity itself. Review the scheduler and deletion backlog after any outage.

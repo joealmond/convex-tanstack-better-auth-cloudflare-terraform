@@ -47,5 +47,11 @@ sessions, raw-body webhook verification, event idempotency, and realtime subscri
 
 ## Transactional Email
 
-Email demonstrates a Better Auth post-create hook, scheduled Resend action, escaped HTML, stable
-idempotency keys, bounded transient retries, and queued/sent/error/unknown delivery status.
+<!-- <convexkit:better-auth> -->
+
+A Better Auth post-create hook queues a welcome email for each new account.
+
+<!-- </convexkit:better-auth> -->
+
+Email demonstrates a scheduled Resend action, escaped HTML, stable idempotency keys, bounded
+transient retries, and queued/sent/error/unknown delivery status.

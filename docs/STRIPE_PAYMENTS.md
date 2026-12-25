@@ -28,7 +28,7 @@ Subscribe to:
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
-Account deletion is blocked while a subscription can charge or a Checkout session can still complete. The user must cancel in the Stripe portal and wait for a terminal webhook, or wait for a pending Checkout session to expire. The template does not cancel subscriptions automatically. Better Auth's final deletion hook creates a ten-minute Checkout-blocking lease, checks Stripe, then creates the minimal billing tombstone only in its confirmed `afterDelete` callback. A failed guard releases the lease; an interrupted identity deletion expires it. Tombstones are retained indefinitely: expiring one would let late webhooks recreate a deleted owner.
+Account deletion is blocked while a subscription can charge or a Checkout session can still complete. The user must cancel in the Stripe portal and wait for a terminal webhook, or wait for a pending Checkout session to expire. The template does not cancel subscriptions automatically. The last step before deletion creates a ten-minute Checkout-blocking lease and checks Stripe; the minimal billing tombstone is created only after the sign-in provider confirms the deletion. A failed guard releases the lease; an interrupted identity deletion expires it. Tombstones are retained indefinitely: expiring one would let late webhooks recreate a deleted owner.
 Deletion also checks Stripe's current subscriptions and open Checkout sessions for the recorded customer. If Stripe cannot be reached, deletion stops and can be retried. Configure `STRIPE_SECRET_KEY` for this check before enabling billing.
 
 ## Security model

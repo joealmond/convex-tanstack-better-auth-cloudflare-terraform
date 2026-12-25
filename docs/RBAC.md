@@ -16,16 +16,40 @@ export const ADMIN_EMAILS: string[] = [
 ]
 ```
 
-The account must also have `emailVerified: true`. Use Google sign-in with a verified email,
-or configure Better Auth email verification before using an email/password account as an
-allowlisted admin. Plain email/password signup remains available for regular users.
+The account must also have `emailVerified: true`.
+
+<!-- <convexkit:better-auth> -->
+
+Use Google sign-in with a verified email, or configure Better Auth email verification before
+using an email/password account as an allowlisted admin. Plain email/password signup remains
+available for regular users.
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+Clerk's Convex JWT must contain the provider's verified email and `email_verified` claims;
+configure those in the Clerk dashboard if they are absent.
+
+<!-- </convexkit:clerk> -->
 
 **Option B: Server-managed role**
 
-A trusted server-managed `role: 'admin'` also grants access. Better Auth's admin plugin is not
-enabled by this starter; adding it requires its component schema and server-side configuration.
-For Clerk, use a server-managed role claim, never client-editable user metadata.
-There is no public mutation for promoting users.
+A trusted server-managed `role: 'admin'` also grants access. There is no public mutation for
+promoting users.
+
+<!-- <convexkit:better-auth> -->
+
+Better Auth's admin plugin is not enabled by this starter; adding it requires its component
+schema and server-side configuration.
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+Use a server-managed Clerk role claim, never client-editable user metadata.
+
+<!-- </convexkit:clerk> -->
 
 ### 2. Sign In
 
@@ -61,7 +85,7 @@ src/
 A user is considered an admin if **either**:
 
 1. Their email is verified and is in `ADMIN_EMAILS` (in `convex/lib/config.ts`), OR
-2. Their user record has `role: 'admin'` in the database
+2. The sign-in provider gives them `role: 'admin'`
 
 ```ts
 // This is how admin status is determined
@@ -260,9 +284,7 @@ export const deleteUser = adminMutation({
 ### Email ownership
 
 The backend checks `emailVerified === true` before using `ADMIN_EMAILS`. Missing verification
-claims fail closed. Clerk's Convex JWT must contain the provider's verified email and
-`email_verified` claims; configure those in the Clerk dashboard if they are absent.
-Do not remove this check to make a development account an admin.
+claims fail closed. Do not remove this check to make a development account an admin.
 
 ### Frontend Security Note
 

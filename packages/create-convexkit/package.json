@@ -1,6 +1,6 @@
 {
   "name": "create-convexkit",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Interactive scaffolder for ConvexKit applications",
   "type": "module",
   "license": "MIT",

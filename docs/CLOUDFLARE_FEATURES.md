@@ -16,7 +16,7 @@ Terraform can create four of them for you: KV, R2, Turnstile and Web Analytics. 
 | **KV**               | 100k reads, 1k writes/day | Optional     |
 | **R2 Storage**       | 10GB, 10M reads/month     | Optional     |
 | **Turnstile**        | Unlimited                 | Optional     |
-| **Rate Limiting**    | 10 rules                  | Optional     |
+| **Rate Limiting**    | 1 rule                    | Optional     |
 | **Cache Rules**      | Unlimited                 | Optional     |
 | **Security Headers** | Unlimited                 | Optional     |
 | **Web Analytics**    | Unlimited                 | Optional     |
@@ -76,7 +76,17 @@ terraform output turnstile_secret_key
 
 **By hand**: create a widget for your domain and `localhost` in the Cloudflare dashboard, under Turnstile. It shows the site key and the secret key.
 
-**Let the browser load it**: add `https://challenges.cloudflare.com` to `script-src` and to `frame-src` in `src/lib/security-headers.ts`; the app's Content-Security-Policy blocks the widget until then. Where the file has one, extend the `frame-src` line, because a browser ignores a second; where it has none, add `"frame-src 'self' https://challenges.cloudflare.com"`.
+<!-- <convexkit:better-auth> -->
+
+**Let the browser load it**: in `src/lib/security-headers.ts`, add `https://challenges.cloudflare.com` to `script-src` and a line `"frame-src 'self' https://challenges.cloudflare.com"`; the app's Content-Security-Policy blocks the widget until then.
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+The Content-Security-Policy of a Clerk app already lets the browser load the widget, because Clerk uses it too.
+
+<!-- </convexkit:clerk> -->
 
 **Frontend integration**:
 

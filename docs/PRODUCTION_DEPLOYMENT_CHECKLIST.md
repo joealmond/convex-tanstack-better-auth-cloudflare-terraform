@@ -25,7 +25,6 @@ VITE_CONVEX_SITE_URL=https://your-production-deployment.convex.site
 SITE_URL=https://your-production-domain.com
 CLOUDFLARE_API_TOKEN=...
 CLOUDFLARE_ACCOUNT_ID=...
-CUSTOM_DOMAIN=your-production-domain.com
 ```
 
 <!-- <convexkit:better-auth> -->
@@ -58,7 +57,7 @@ CLERK_JWT_ISSUER_DOMAIN=https://your-clerk-issuer
 CLERK_WEBHOOK_SECRET=whsec_...
 ```
 
-In production, Clerk loads its script from a host of your own, such as `https://clerk.your-domain.com`. Add that host to `script-src` and `connect-src` in `src/lib/security-headers.ts`; until then the app's Content-Security-Policy blocks it.
+In production, Clerk loads its script from a host of your own, such as `https://clerk.your-domain.com`. The app reads that host from `CLERK_PUBLISHABLE_KEY` and lets it in through its Content-Security-Policy; keep that name, because the app does not look at `VITE_CLERK_PUBLISHABLE_KEY`. A Clerk proxy or satellite domain is not in the key: add its host to `script-src` and `connect-src` in `src/lib/security-headers.ts`.
 
 <!-- </convexkit:clerk> -->
 

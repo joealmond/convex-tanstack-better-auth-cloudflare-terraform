@@ -18,7 +18,7 @@ sender in a deployed app. For production Convex Cloud, add `--prod` to each comm
 
 ## How it works
 
-1. Better Auth's user-create hook schedules `emails.enqueueWelcome` after the account transaction.
+1. The example page calls `emails.requestTest`; the welcome email goes through `emails.enqueueWelcome`.
 2. The mutation creates a queued `emailDeliveries` record and schedules the action.
 3. The action reads the API key on the server, escapes user-controlled HTML, and sends with a stable
    Resend idempotency key derived from the delivery ID. Effect retries transient failures at most twice.
@@ -27,6 +27,19 @@ sender in a deployed app. For production Convex Cloud, add `--prod` to each comm
    not automatically resent.
 5. The authenticated example page subscribes to the current user's delivery history and can enqueue
    a test email subject to the `sendEmail` rate limit.
+
+<!-- <convexkit:better-auth> -->
+
+Better Auth's user-create hook schedules `emails.enqueueWelcome` after the account transaction.
+
+<!-- </convexkit:better-auth> -->
+
+<!-- <convexkit:clerk> -->
+
+With Clerk nothing calls `emails.enqueueWelcome` yet: schedule it from your own server code to send a
+welcome email.
+
+<!-- </convexkit:clerk> -->
 
 ## Security and delivery notes
 

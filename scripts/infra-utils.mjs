@@ -1,45 +1,9 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+
+export { readEnv, updateEnv } from './env-file.mjs'
 
 export function authProvider() {
   return JSON.parse(readFileSync('package.json', 'utf8')).convexkit?.auth || 'better-auth'
-}
-
-export function readEnv(path = '.env.local') {
-  if (!existsSync(path)) return {}
-  return Object.fromEntries(
-    readFileSync(path, 'utf8')
-      .split(/\r?\n/)
-      .filter((line) => line && !line.trimStart().startsWith('#') && line.includes('='))
-      .map((line) => {
-        const index = line.indexOf('=')
-        return [
-          line.slice(0, index).trim(),
-          line
-            .slice(index + 1)
-            .trim()
-            .replace(/^['"]|['"]$/g, ''),
-        ]
-      })
-  )
-}
-
-export function updateEnv(path, updates) {
-  const existing = existsSync(path) ? readFileSync(path, 'utf8') : ''
-  const pending = new Map(Object.entries(updates))
-  const lines = existing.split(/\r?\n/).map((line) => {
-    const index = line.indexOf('=')
-    const key = index === -1 ? '' : line.slice(0, index).trim()
-    if (!pending.has(key)) return line
-    const value = pending.get(key)
-    pending.delete(key)
-    return `${key}=${value}`
-  })
-  for (const [key, value] of pending) lines.push(`${key}=${value}`)
-  writeFileSync(
-    path,
-    `${lines.filter((line, index) => line || index < lines.length - 1).join('\n')}\n`,
-    { mode: 0o600 }
-  )
 }
 
 export function configuredUrl(value) {

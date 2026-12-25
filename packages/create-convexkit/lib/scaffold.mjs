@@ -205,7 +205,7 @@ function renderProjectReadme(options) {
   const deploy =
     options.deploy === 'cloudflare'
       ? `\n## Preview deployment\n\nAfter logging in to Convex and Cloudflare, run \`npm run infra:bootstrap -- --worker-name ${previewWorker} --app-url https://YOUR-PREVIEW-ORIGIN\`, then \`npm run deploy:preview\`. Use your exact Workers or Custom Domain URL for \`--app-url\`. Add GitHub secrets \`CLOUDFLARE_API_TOKEN\`, \`CLOUDFLARE_ACCOUNT_ID\`, \`VITE_CONVEX_URL_PREVIEW\`, \`VITE_CONVEX_SITE_URL_PREVIEW\`, and \`CONVEX_DEPLOY_KEY_PREVIEW\`. Set repository variables \`CLOUDFLARE_WORKER_NAME_PREVIEW=${previewWorker}\` and \`APP_URL_PREVIEW\` to that URL, then set \`AUTO_DEPLOY_ENABLED=true\`. Production uses matching \`_PROD\` values, \`CONVEX_DEPLOY_KEY_PROD\`, \`CLOUDFLARE_WORKER_NAME_PROD=${workerBaseName(options.target)}-production\`, and \`APP_URL_PROD\`.${options.auth === 'clerk' ? ' For Clerk, also set `CLERK_SECRET_KEY` as a GitHub Environment Secret and `CLERK_PUBLISHABLE_KEY` plus `CLERK_JWT_ISSUER_DOMAIN` as environment variables for both preview and production.' : ''}\n`
-      : '\n## Deployment\n\nAdd the values from `.env.example` in your hosting provider. Keep non-`VITE_` values server-side.\n'
+      : '\n## Deployment\n\nGive your hosting provider only the values of the hosting environment; [configuration](docs/CONFIGURATION.md#where-each-value-belongs) lists them and the place of every other value.\n'
   return `# ${appName}\n\n${preset} generated with ConvexKit.\n\n## Start\n\nnpm install\nnpm run setup\nnpm run dev\n\nSee [configuration](docs/CONFIGURATION.md) before inviting users.\n\n## Selected examples\n\n${examples}\n${deploy}`
 }
 
@@ -214,11 +214,23 @@ function renderConfigurationGuide(options) {
     options.auth === 'clerk'
       ? 'Set `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `CLERK_JWT_ISSUER_DOMAIN` as described in [Clerk setup](CLERK_SETUP.md).'
       : 'Run `npm run setup`; it creates a local auth secret and can set backend values on Convex.'
+  const hosting =
+    options.auth === 'clerk'
+      ? ' `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` belong here too: the app’s server reads them.'
+      : ''
+  const backend =
+    options.auth === 'clerk'
+      ? '`CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET`, and every `AUTH_EMAIL_`'
+      : '`BETTER_AUTH_SECRET`, and every `APPLE_`, `AUTH_EMAIL_`, `GOOGLE_`'
+  const deployTools =
+    options.auth === 'clerk' && options.deploy === 'cloudflare'
+      ? ' The deploy scripts copy `CLERK_JWT_ISSUER_DOMAIN` there: keep it in `.env.local` and the GitHub environment too.'
+      : ''
   const team =
     options.preset === 'team-saas'
       ? '\n## Team SaaS\n\n`convex/organizations.ts` owns organization creation, membership roles, invitations, and organization-scoped authorization. The `/teams` page manages teams and invitations. Invitation acceptance requires a verified email; configure verification delivery for email/password accounts before production. `/account` exports the user’s account-linked data; define a separate organization export policy before adding product-owned tables. Add product tables with an `organizationId` and call `requireOrganizationRole` before reading or changing them.\n'
       : ''
-  return `# Configuration\n\n## Local development\n\nCopy no secrets by hand: ${auth}\n\nRequired browser values: VITE_CONVEX_URL and VITE_CONVEX_SITE_URL. Put those values and VITE_ feature flags in the hosting build environment. SITE_URL, auth secrets, and provider keys are Convex backend values.\n\n## Preview and production\n\nUse distinct Convex deployments and auth secrets for preview and production. Set SITE_URL to the exact stable public Worker or hosting URL:\n\n\`\`\`bash\n# Selected preview/development Convex deployment\nCONVEX_DEPLOYMENT=dev:your-preview npx convex env set SITE_URL https://preview.example.com\n\n# Convex Cloud production deployment\nnpx convex env set --prod SITE_URL https://app.example.com\n\`\`\`\n\nNever prefix a secret with VITE_. ${options.auth === 'better-auth' ? 'Configure [account verification and recovery email](AUTH_EMAIL.md) before production.' : 'Configure Clerk production keys and verified domains before production.'}\n${team}`
+  return `# Configuration\n\n## Local development\n\nCopy no secrets by hand: ${auth}\n\n## Where each value belongs\n\n- **Hosting environment**: every \`VITE_\` value; \`VITE_CONVEX_URL\` and \`VITE_CONVEX_SITE_URL\` are required. They reach the browser, so never put a secret in one.${hosting}\n- **Convex deployment**, with \`npx convex env set\`: \`SITE_URL\`, ${backend}, \`OPENAI_\`, \`RESEND_\` and \`STRIPE_\` value you use.${deployTools}\n- **Command-line tools only**, never the hosting environment: \`CONVEX_DEPLOYMENT\` and every \`CLOUDFLARE_\` value.\n\n## Preview and production\n\nUse distinct Convex deployments and auth secrets for preview and production. Set SITE_URL to the exact stable public Worker or hosting URL:\n\n\`\`\`bash\n# Selected preview/development Convex deployment\nCONVEX_DEPLOYMENT=dev:your-preview npx convex env set SITE_URL https://preview.example.com\n\n# Convex Cloud production deployment\nnpx convex env set --prod SITE_URL https://app.example.com\n\`\`\`\n\nNever prefix a secret with VITE_. ${options.auth === 'better-auth' ? 'Configure [account verification and recovery email](AUTH_EMAIL.md) before production.' : 'Configure Clerk production keys and verified domains before production.'}\n${team}`
 }
 
 function runCommand(command, args, cwd) {
@@ -486,7 +498,7 @@ function configureClerkEnv(target) {
   const path = join(target, '.env.example')
   if (!existsSync(path)) return
   const source = readFileSync(path, 'utf8')
-  const replacement = `# --------------- Clerk Auth ---------------\n# Create an application at https://dashboard.clerk.com. These values are read by\n# Clerk's TanStack Start middleware; do not prefix the secret with VITE_.\nCLERK_PUBLISHABLE_KEY=pk_test_replace_me\nCLERK_SECRET_KEY=sk_test_replace_me\nCLERK_JWT_ISSUER_DOMAIN=https://your-clerk-domain.clerk.accounts.dev\n# Set this signing secret on Convex for confirmed account cleanup.\nCLERK_WEBHOOK_SECRET=\n\n`
+  const replacement = `# --------------- Clerk Auth ---------------\n# Create an application at https://dashboard.clerk.com. The two keys are read by\n# Clerk's TanStack Start middleware; do not prefix the secret with VITE_.\nCLERK_PUBLISHABLE_KEY=pk_test_replace_me\nCLERK_SECRET_KEY=sk_test_replace_me\n# Set this issuer on Convex, which checks Clerk's tokens against it.\nCLERK_JWT_ISSUER_DOMAIN=https://your-clerk-domain.clerk.accounts.dev\n# Set this signing secret on Convex for confirmed account cleanup.\nCLERK_WEBHOOK_SECRET=\n\n`
   writeFileSync(
     path,
     source.replace(

@@ -16,7 +16,7 @@ tradeoffs before production use.
 
 ## How it works
 
-1. An authenticated mutation validates the prompt, applies the `aiStart` rate limit, creates an
+1. An authenticated mutation validates the prompt, applies the `generateAiResponse` rate limit, creates an
    `aiRuns` row, and schedules an internal action.
 2. The action calls the OpenAI Responses API with `stream: true`.
 3. It consumes `response.output_text.delta` SSE events and flushes bounded batches through internal

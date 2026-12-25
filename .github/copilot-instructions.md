@@ -38,7 +38,7 @@ This template provides a modern, production-ready full-stack application with re
 - Uses `@convex-dev/rate-limiter` component (persistent, distributed)
 - In-memory rate limiting is broken for Convex (state doesn't persist across invocations)
 - Define limits in `convex/lib/services/rateLimitService.ts`
-- Use `rateLimiter.limit(ctx, 'operationName', { key })` in mutations
+- Use `rateLimiter.limit(ctx, 'operationName', { key, throws: true })` in mutations; without `throws: true` it stops nobody
 
 ### Error Handling & Observability
 
@@ -62,8 +62,7 @@ convex/            # Backend
 │   ├── authHelpers.ts      # getAuthUser, getAuthUserSafe, requireAuth, requireAdmin, isAdmin
 │   ├── customFunctions.ts  # authQuery, authMutation, adminMutation, publicQuery, etc.
 │   ├── config.ts           # ADMIN_EMAILS, ROLES
-│   ├── services/           # rateLimitService (uses @convex-dev/rate-limiter)
-│   └── middleware/          # withRateLimit decorator
+│   └── services/           # rateLimitService (uses @convex-dev/rate-limiter)
 └── *.ts           # Queries and mutations by domain
 
 src/               # Frontend
@@ -135,14 +134,15 @@ export const deleteAny = adminMutation({
 ### Rate-Limited Mutation
 
 ```typescript
+import { v } from 'convex/values'
 import { authMutation } from './lib/customFunctions'
 import { rateLimiter } from './lib/services/rateLimitService'
 
 export const send = authMutation({
   args: { content: v.string() },
   handler: async (ctx, args) => {
-    await rateLimiter.limit(ctx, 'sendMessage', { key: ctx.userId })
-    // ... mutation logic
+    await rateLimiter.limit(ctx, 'sendMessage', { key: ctx.userId, throws: true })
+    return args.content.trim()
   },
 })
 ```

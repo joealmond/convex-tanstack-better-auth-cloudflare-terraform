@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import readline from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
+import { updateEnv } from './env-file.mjs'
 
 const yes = process.argv.includes('--yes') || process.argv.includes('-y')
 const dryRun = process.argv.includes('--dry-run')
@@ -51,7 +52,8 @@ try {
           `${key} needs your project value. Configure Convex with npx convex dev --once and copy Clerk keys from the dashboard.`
         )
     }
-    writeFileSync('.env.local', contents, { mode: 0o600 })
+    if (existsSync('.env.local')) updateEnv('.env.local', values)
+    else writeFileSync('.env.local', contents, { mode: 0o600 })
     console.log('Wrote .env.local')
     console.log('Set CLERK_JWT_ISSUER_DOMAIN in Convex before using authenticated functions.')
   }

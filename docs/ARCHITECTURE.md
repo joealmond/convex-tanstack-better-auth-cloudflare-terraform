@@ -338,54 +338,36 @@ export const listMessages = publicQuery({
 #### Example: Rate Limiting Middleware
 
 ```typescript
-// convex/lib/middleware/rateLimited.ts
-import { rateLimiter } from '@convex-dev/rate-limiter'
-import type { MutationCtx } from '../_generated/server'
+// convex/lib/middleware/withRateLimit.ts
+import type { MutationCtx } from '../../_generated/server'
+import { rateLimiter, type RateLimitName } from '../services/rateLimitService'
 
 /**
- * Rate limiting decorator for mutations
+ * Counts each call against a limit of rateLimitService.ts, per signed-in user
  */
-export function withRateLimit<Args, Output>(
-  handler: (ctx: MutationCtx, args: Args) => Promise<Output>,
-  options: {
-    name: string
-    tokens: number
-    maxTokens: number
-    period: number // milliseconds
-  }
+export function withRateLimit<Ctx extends MutationCtx & { userId: string }, Args, Output>(
+  name: RateLimitName,
+  handler: (ctx: Ctx, args: Args) => Promise<Output>
 ) {
-  return async (ctx: MutationCtx, args: Args): Promise<Output> => {
-    const user = await ctx.auth.getUserIdentity()
-    const key = user?.subject ?? 'anonymous'
-
-    // Apply rate limit
-    await rateLimiter.limit(ctx, options.name, {
-      key,
-      tokens: options.tokens,
-      maxTokens: options.maxTokens,
-      period: options.period,
-    })
-
-    // Execute original handler
+  return async (ctx: Ctx, args: Args): Promise<Output> => {
+    await rateLimiter.limit(ctx, name, { key: ctx.userId, throws: true })
     return await handler(ctx, args)
   }
 }
+```
 
-// Usage
-export const sendMessage = authMutation({
-  args: { content: v.string() },
-  handler: withRateLimit(
-    async (ctx, args) => {
-      // Your logic here
-      return await ctx.db.insert('messages', { content: args.content })
-    },
-    {
-      name: 'sendMessage',
-      tokens: 1,
-      maxTokens: 10,
-      period: 60_000, // 10 messages per minute
-    }
-  ),
+```typescript
+// convex/notes.ts
+import { v } from 'convex/values'
+import { authMutation } from './lib/customFunctions'
+import { withRateLimit } from './lib/middleware/withRateLimit'
+
+export const saveNote = authMutation({
+  args: { text: v.string() },
+  handler: withRateLimit('apiCall', async (_ctx, args: { text: string }) => {
+    // Your logic here
+    return args.text.trim()
+  }),
 })
 ```
 
@@ -719,24 +701,24 @@ Protect routes declaratively.
 
 ```typescript
 // src/lib/patterns/RouteGuards.tsx
-import { useSession } from '@/lib/auth-client'
+import { useAdmin } from '@/hooks/use-admin'
+import { useSession } from '@/lib/use-auth-session'
 import { Navigate } from '@tanstack/react-router'
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = useSession()
 
   if (isPending) return <div>Loading...</div>
-  if (!session) return <Navigate to="/login" />
+  if (!session) return <Navigate to="/" />
 
   return <>{children}</>
 }
 
 export function RequireAdmin({ children }: { children: React.ReactNode }) {
-  const { data: session } = useSession()
+  const { isAdmin, isLoading } = useAdmin()
 
-  if (session?.user?.role !== 'admin') {
-    return <Navigate to="/" />
-  }
+  if (isLoading) return <div>Loading...</div>
+  if (!isAdmin) return <Navigate to="/" />
 
   return <>{children}</>
 }
@@ -932,12 +914,12 @@ btoa(String.fromCharCode(...new Uint8Array(data)))
 
 ---
 
-## Convex Schema: Better Auth User IDs
+## Convex Schema: User IDs
 
-When using Better Auth with Convex, user IDs in the schema must be strings, not Convex document IDs. Better Auth manages its own user table with string UUIDs.
+The sign-in provider manages the users and gives them string IDs, so user IDs in the schema must be strings, not Convex document IDs.
 
 ```typescript
-// ✅ Correct — Better Auth IDs are strings
+// ✅ Correct — the provider's IDs are strings
 votes: defineTable({
   userId: v.optional(v.string()),
   productId: v.id('products'),
@@ -949,7 +931,7 @@ profiles: defineTable({
 
 // ❌ Wrong — will cause type errors
 votes: defineTable({
-  userId: v.id('users'),  // Better Auth doesn't use Convex IDs
+  userId: v.id('users'),  // The provider doesn't use Convex IDs
 }),
 ```
 
@@ -969,8 +951,7 @@ const envSchema = z.object({
 })
 
 const serverEnvSchema = z.object({
-  GOOGLE_CLIENT_ID: z.string().min(1),
-  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  RESEND_API_KEY: z.string().min(1),
   SITE_URL: z.string().url(),
 })
 

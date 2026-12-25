@@ -11,14 +11,15 @@
  *
  * Usage:
  * ```typescript
+ * import { authMutation } from './lib/customFunctions'
  * import { rateLimiter } from './lib/services/rateLimitService'
  *
- * export const sendMessage = mutation({
- *   handler: async (ctx, args) => {
- *     const user = await requireAuth(ctx)
- *     await rateLimiter.limit(ctx, 'sendMessage', { key: user._id })
+ * export const sendMessage = authMutation({
+ *   args: {},
+ *   handler: async (ctx) => {
+ *     await rateLimiter.limit(ctx, 'sendMessage', { key: ctx.userId, throws: true })
  *     // Continue with mutation logic
- *   }
+ *   },
  * })
  * ```
  */
@@ -34,7 +35,7 @@ import { components } from '../../_generated/api'
  * - `capacity`: max burst size
  * - `period`: refill window in ms
  *
- * Throws ConvexError when limit exceeded.
+ * `limit` throws a ConvexError over the limit only with `throws: true`; without it, it stops nobody.
  */
 /**
  * Predefined rate limit configurations.

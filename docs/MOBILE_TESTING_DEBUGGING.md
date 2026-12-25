@@ -11,7 +11,7 @@ Platform-specific issues, testing procedures, and debugging techniques for Capac
 **Problem**: iOS Debug builds show verbose logs including:
 
 - Capacitor native bridge logs (`⚡️ To Native →`, `⚡️ TO JS`)
-- better-auth session tokens in console
+- Session tokens in console
 - SQLite debug output from `@capacitor/preferences`
 
 **Security Risk**: Session tokens visible in logs are a **production security concern**. Anyone with access to device logs (developers, testers, debugging tools) can steal user sessions.
@@ -242,6 +242,8 @@ Mapbox enables these by default — no need to opt in unless you previously disa
 3. Look for crash reports or `EXC_BAD_ACCESS` errors
 4. Revert recent changes to `Info.plist` or `AppDelegate.swift`
 
+<!-- <convexkit:better-auth> -->
+
 ### OAuth Fails Silently (No Error Message)
 
 **Possible Causes**:
@@ -271,6 +273,8 @@ Mapbox enables these by default — no need to opt in unless you previously disa
 1. Test deep link manually: `xcrun simctl openurl booted yourapp://test` (iOS)
 2. Check deep link handler fires: add `console.log` in `App.addListener('appUrlOpen', ...)`
 3. Verify scheme in `withCapacitor({ scheme: 'yourapp' })` matches manifest
+
+<!-- </convexkit:better-auth> -->
 
 ### Location Always Returns Null (Android Emulator)
 

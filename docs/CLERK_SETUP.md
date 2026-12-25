@@ -47,8 +47,8 @@ For GitHub deployment, set `CLERK_SECRET_KEY` as a protected Environment Secret 
   user shape.
 - `src/lib/use-auth-session.ts` keeps example components independent of the auth provider.
 
-Clerk hosts account management, so the Better Auth API route and component are not included in a
-Clerk-generated project.
+Clerk hosts account management, so a Clerk-generated project has no sign-in API route or Convex
+sign-in component of its own.
 
 Before enabling account deletion, register `https://YOUR_CONVEX_SITE/api/clerk/webhook` in Clerk for
 the `user.deleted` event and set its signing secret on the matching Convex deployment:
